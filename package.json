@@ -1,0 +1,55 @@
+{
+  "name": "payungmadinah-crm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CRM Payung Madinah — workspace Admin Sales & Admin CS, login lewat PMC",
+  "engines": {
+    "node": "22.x"
+  },
+  "volta": {
+    "node": "22.23.3"
+  },
+  "scripts": {
+    "start": "npm-run-all --parallel tw serve",
+    "serve": "nodemon ./bin/crm-pm",
+    "tw": "tailwindcss -i ./tailwind/input.css -o ./public/stylesheets/tailwind.css --watch",
+    "tw:build": "tailwindcss -i ./tailwind/input.css -o ./public/stylesheets/tailwind.css --minify",
+    "prod": "npm run tw:build && pm2 startOrReload ecosystem.config.js --only crm-pm",
+    "migrate": "node migrations/migrate.js",
+    "migrate:status": "node migrations/migrate.js --status",
+    "impor:prospek": "node scripts/impor_prospek.js",
+    "seed:user": "node scripts/seed_user_contoh.js",
+    "test": "node --test \"test/unit/**/*.test.js\"",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "alpinejs": "^3.15.12",
+    "bcrypt": "^6.0.0",
+    "compression": "^1.7.4",
+    "cookie-parser": "~1.4.4",
+    "dotenv": "^16.0.3",
+    "express": "^4.21.2",
+    "express-mysql-session": "^3.0.3",
+    "express-session": "^1.18.2",
+    "hbs": "^4.2.0",
+    "lucide": "^1.21.0",
+    "morgan": "^1.12.1",
+    "mysql2": "^3.14.1",
+    "nodemailer": "^11.4.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@tailwindcss/cli": "^4.3.1",
+    "eslint": "^9.39.5",
+    "globals": "^15.15.0",
+    "nodemon": "^3.1.10",
+    "npm-run-all": "^4.1.5",
+    "supertest": "^7.2.2",
+    "tailwindcss": "^4.3.1"
+  },
+  "overrides": {
+    "express-mysql-session": {
+      "mysql2": "$mysql2"
+    }
+  }
+}

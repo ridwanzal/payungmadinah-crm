@@ -1,0 +1,104 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="plane" class="h-5 w-5 text-gold-600"></i> Paket</h1>
+    <p class="text-sm text-ink-500">Jadwal, kursi, dan harga dari Occupancy Trip PMC{{#if per}} · data {{tglJam per}}{{/if}}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <div class="inline-flex rounded-xl border border-ink-200 bg-white p-0.5 text-sm font-semibold">
+      <a href="/paket" class="rounded-lg px-3 py-1.5 {{#unless f.lingkup}}bg-gold-500 text-white{{else}}text-ink-500{{/unless}}">Bulan ini & mendatang</a>
+      <a href="/paket?lingkup=semua" class="rounded-lg px-3 py-1.5 {{#if f.lingkup}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}">Semua</a>
+    </div>
+    <a href="{{pmcAsal}}/occupancy-trip" target="_blank" rel="noopener" class="pm-btn pm-btn-outline pm-btn-sm"><i data-lucide="external-link" class="h-4 w-4"></i> Buka di PMC</a>
+  </div>
+</div>
+
+{{#if galat}}
+<div class="pm-card p-6 text-center">
+  <p class="font-semibold text-ink-800">Data paket belum bisa dimuat</p>
+  <p class="mt-1 text-sm text-ink-500">PMC sedang tidak bisa dihubungi. Coba lagi sebentar.</p>
+  <a href="/paket" class="pm-btn pm-btn-primary pm-btn-sm mt-3">Coba lagi</a>
+</div>
+{{else}}
+{{#if basi}}<p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">PMC sedang tidak bisa dihubungi. Ini data {{tglJam per}}; pastikan sisa kursi di PMC sebelum menawarkan.</p>{{/if}}
+
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="pm-stat pm-stat-gold"><span class="pm-stat-ico"><i data-lucide="plane" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{ringkas.trip}}</p><p class="pm-stat-lbl">Trip</p></div></div>
+  <div class="pm-stat pm-stat-sky"><span class="pm-stat-ico"><i data-lucide="armchair" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{ringkas.kapasitas}}</p><p class="pm-stat-lbl">Kapasitas kursi</p></div></div>
+  <div class="pm-stat pm-stat-emerald"><span class="pm-stat-ico"><i data-lucide="user-check" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{ringkas.terisi}}</p><p class="pm-stat-lbl">Terisi ({{ringkas.persen}}%)</p></div></div>
+  <div class="pm-stat pm-stat-amber"><span class="pm-stat-ico"><i data-lucide="ticket" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{ringkas.sisa}}</p><p class="pm-stat-lbl">Sisa kursi</p></div></div>
+</div>
+
+<form method="get" action="/paket" class="pm-card flex flex-wrap gap-2 p-4">
+  {{#if f.lingkup}}<input type="hidden" name="lingkup" value="semua">{{/if}}
+  <input name="q" value="{{f.q}}" placeholder="Cari nama, kode, rute, PNR" aria-label="Cari paket" class="pm-input min-w-[200px] flex-1">
+  <select name="bulan" aria-label="Bulan berangkat" class="pm-input !w-auto"><option value="">Semua bulan</option>{{#each opsi.bulan}}<option value="{{key}}" {{#if (eq key ../f.bulan)}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <select name="tujuan" aria-label="Tujuan" class="pm-input !w-auto"><option value="">Semua tujuan</option>{{#each opsi.tujuan}}<option {{#if (eq this ../f.tujuan)}}selected{{/if}}>{{this}}</option>{{/each}}</select>
+  <select name="maskapai" aria-label="Maskapai" class="pm-input !w-auto"><option value="">Semua maskapai</option>{{#each opsi.maskapai}}<option {{#if (eq this ../f.maskapai)}}selected{{/if}}>{{this}}</option>{{/each}}</select>
+  <select name="kota" aria-label="Kota start" class="pm-input !w-auto"><option value="">Semua kota start</option>{{#each opsi.kota}}<option value="{{key}}" {{#if (eq key ../f.kota)}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <select name="status" aria-label="Status trip" class="pm-input !w-auto"><option value="">Semua status trip</option>{{#each opsi.status}}<option value="{{key}}" {{#if (eq key ../f.status)}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <select name="keadaan" aria-label="Okupansi" class="pm-input !w-auto"><option value="">Semua okupansi</option>{{#each opsi.keadaan}}<option value="{{key}}" {{#if (eq key ../f.keadaan)}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <input name="pax" type="number" min="1" value="{{f.pax}}" placeholder="Kursi min." aria-label="Kursi minimal" class="pm-input !w-28">
+  <button class="pm-btn pm-btn-primary pm-btn-sm">Tampilkan</button>
+  {{#if adaFilter}}<a href="/paket{{#if f.lingkup}}?lingkup=semua{{/if}}" class="pm-btn pm-btn-ghost pm-btn-sm">Reset</a>{{/if}}
+</form>
+
+{{#each bulan}}
+<section class="pm-card !p-0">
+  <h2 class="flex items-center justify-between border-b border-ink-100 px-4 py-3 font-display text-sm font-bold text-ink-900"><span>{{label}}</span><span class="text-xs font-medium text-ink-500">{{trips.length}} trip · sisa {{sisa}} kursi</span></h2>
+
+  {{!-- HP: kartu ringkas; kolom lain ada di halaman detail. --}}
+  <ul class="divide-y divide-ink-100 lg:hidden">
+    {{#each trips}}
+    <li><a href="/paket/{{id}}" class="block px-4 py-3">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0"><p class="font-semibold text-ink-900">{{nama}}</p><p class="text-xs text-ink-500">{{tglPendek berangkat}}{{#if pulang}} – {{tglPendek pulang}}{{/if}}{{#if durasi}} · {{durasi}} hari{{/if}}{{#if maskapai}} · {{maskapai}}{{/if}}{{#if kota_start}} · {{kota_start.kunci}}{{/if}}</p></div>
+        <div class="shrink-0 text-right"><p class="font-bold text-ink-900">Sisa {{kursi.sisa}}</p><p class="text-xs text-ink-500">{{kursi.terisi}}/{{kursi.kapasitas}}</p></div>
+      </div>
+      <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-100"><div class="h-full {{bar}}" style="width: {{kursi.persen}}%"></div></div>
+      <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs"><span class="pm-badge {{statusBadge}}">{{status_trip.label}}</span><span class="pm-badge {{keadaanBadge}}">{{kursi.keadaan.label}}</span>{{#if hargaMulai}}<span class="ml-auto font-semibold text-gold-700">mulai Rp {{jt hargaMulai}}</span>{{/if}}</div>
+    </a></li>
+    {{/each}}
+  </ul>
+
+  <div class="hidden overflow-x-auto lg:block">
+    <table class="w-full text-xs">
+      <thead class="bg-ink-50 font-semibold text-ink-500"><tr class="whitespace-nowrap">
+        <th class="px-2 py-2">Grup</th><th class="px-2 py-2 text-left">Nama trip</th>
+        <th class="px-2 py-2">Kapasitas</th><th class="px-2 py-2">Terisi</th><th class="px-2 py-2">Sisa</th><th class="px-2 py-2">Okupansi</th><th class="px-2 py-2 text-left">Harga mulai</th>
+        <th class="px-2 py-2 text-left">Tujuan</th><th class="px-2 py-2">Durasi</th><th class="px-2 py-2 text-left">Maskapai</th>
+        <th class="px-2 py-2 text-left">PNR</th><th class="px-2 py-2 text-left">Rute</th><th class="px-2 py-2 text-left">Berangkat</th><th class="px-2 py-2 text-left">Pulang</th><th class="px-2 py-2">Start</th>
+        <th class="px-2 py-2">Tiket</th><th class="px-2 py-2">Status trip</th><th class="px-2 py-2 text-left">Itinerary singkat</th><th class="px-2 py-2 text-left">Itinerary detail</th><th class="px-2 py-2">Prospek</th>
+      </tr></thead>
+      <tbody class="divide-y divide-ink-100 text-center">
+        {{#each trips}}
+        <tr class="hover:bg-gold-50/40">
+          <td class="px-2 py-2 font-semibold text-gold-700">{{#if grup}}{{grup}}{{else}}–{{/if}}</td>
+          <td class="min-w-[11rem] px-2 py-2 text-left"><a href="/paket/{{id}}" class="font-semibold text-ink-900 hover:text-gold-700">{{nama}}</a>{{#if kode}}<div class="font-mono text-[10.5px] text-ink-500">{{kode}}</div>{{/if}}</td>
+          <td class="px-2 py-2">{{kursi.kapasitas}}</td>
+          <td class="whitespace-nowrap px-2 py-2 font-semibold text-emerald-700">{{kursi.terisi}}{{#if kursi.menunggu}}<div class="text-[11px] font-normal text-amber-700">+{{kursi.menunggu}} menunggu</div>{{/if}}</td>
+          <td class="px-2 py-2 text-sm font-bold text-ink-900">{{kursi.sisa}}</td>
+          <td class="px-2 py-2"><div class="mx-auto h-1.5 w-14 overflow-hidden rounded-full bg-ink-100"><div class="h-full {{bar}}" style="width: {{kursi.persen}}%"></div></div>{{kursi.persen}}%</td>
+          <td class="whitespace-nowrap px-2 py-2 text-left font-semibold text-gold-700">{{#if hargaMulai}}Rp {{jt hargaMulai}}{{else}}–{{/if}}</td>
+          <td class="whitespace-nowrap px-2 py-2 text-left">{{#if destinasi}}{{destinasi}}{{else}}–{{/if}}</td>
+          <td class="whitespace-nowrap px-2 py-2">{{#if durasi}}{{durasi}} hr{{else}}–{{/if}}</td>
+          <td class="whitespace-nowrap px-2 py-2 text-left">{{#if maskapai}}{{maskapai}}{{else}}–{{/if}}</td>
+          <td class="px-2 py-2 text-left font-mono">{{#if pnr.kode}}{{pnr.kode}}{{else}}–{{/if}}</td>
+          <td class="whitespace-nowrap px-2 py-2 text-left" title="{{rute_lengkap}}">{{#if rute}}{{rute}}{{else}}–{{/if}}</td>
+          <td class="whitespace-nowrap px-2 py-2 text-left">{{tglPendek berangkat}}<div class="text-[11px] text-ink-500">{{hari_label}}</div></td>
+          <td class="whitespace-nowrap px-2 py-2 text-left">{{tglPendek pulang}}</td>
+          <td class="px-2 py-2" title="{{kota_start.label}}">{{#if kota_start}}{{kota_start.kunci}}{{else}}–{{/if}}</td>
+          <td class="px-2 py-2"><span class="pm-badge {{#if status_tiket.ok}}pm-badge-green{{else}}pm-badge-amber{{/if}}">{{status_tiket.label}}</span></td>
+          <td class="px-2 py-2"><span class="pm-badge {{statusBadge}}">{{status_trip.label}}</span>{{#if atensi}}<div class="mt-0.5 text-[11px] font-semibold text-rose-700">Belum: {{kurang}}</div>{{/if}}</td>
+          <td class="max-w-[10rem] truncate px-2 py-2 text-left" title="{{itinerary.singkat.label}}">{{#if itinerary.singkat.pdf}}<a href="{{@root.pmcAsal}}/occupancy-trip/{{id}}/itinerary-pdf/singkat" target="_blank" rel="noopener" class="font-semibold text-sky-700">PDF</a> {{/if}}{{itinerary.singkat.label}}</td>
+          <td class="whitespace-nowrap px-2 py-2 text-left">{{#if itinerary.detail.pdf}}<a href="{{@root.pmcAsal}}/occupancy-trip/{{id}}/itinerary-pdf/lengkap" target="_blank" rel="noopener" class="font-semibold text-sky-700">PDF</a> {{/if}}{{itinerary.detail.label}}</td>
+          <td class="px-2 py-2">{{prospek.total}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{else}}
+<p class="pm-card p-6 text-center text-sm text-ink-500">Tidak ada paket yang cocok dengan saringan ini.</p>
+{{/each}}
+{{/if}}

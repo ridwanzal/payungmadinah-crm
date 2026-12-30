@@ -1,0 +1,35 @@
+{{!-- Isian "langkah berikut" wajib (PRD 04 PIPE-10). Pakai di dalam <form>. Param: opsi, wajib (bool), bolehTunda (bool). --}}
+<div x-data="{ pilih: 'besok' }" class="space-y-2">
+  <p class="pm-label !mb-1">Langkah berikutnya</p>
+  <div class="flex flex-wrap gap-1.5">
+    {{#each opsi.pilihanLangkah}}
+    <label class="cursor-pointer">
+      <input type="radio" name="langkah_pilihan" value="{{key}}" class="peer sr-only" x-model="pilih">
+      <span class="inline-flex rounded-full border border-ink-200 px-3 py-1 text-xs font-medium text-ink-600 peer-checked:border-gold-500 peer-checked:bg-gold-50 peer-checked:text-gold-800">{{label}}</span>
+    </label>
+    {{/each}}
+    {{#if bolehTunda}}
+    <label class="cursor-pointer">
+      <input type="radio" name="langkah_pilihan" value="tunda" class="peer sr-only" x-model="pilih">
+      <span class="inline-flex rounded-full border border-dashed border-ink-300 px-3 py-1 text-xs font-medium text-ink-500 peer-checked:border-rose-400 peer-checked:bg-rose-50 peer-checked:text-rose-700">Tunda / Gagal…</span>
+    </label>
+    {{/if}}
+  </div>
+  <div class="grid grid-cols-2 gap-2" x-show="pilih !== 'tunda'">
+    <div x-show="pilih === 'tanggal'" x-cloak class="col-span-2 sm:col-span-1">
+      <input type="date" name="langkah_tanggal" class="pm-input pm-input-sm" min="{{hariIni}}">
+    </div>
+    <div>
+      <input type="time" name="langkah_jam" class="pm-input pm-input-sm" title="Jam (opsional)">
+    </div>
+    <div>
+      <select name="langkah_jenis" class="pm-input pm-input-sm">
+        {{#each opsi.jenisLangkah}}<option value="{{key}}">{{label}}</option>{{/each}}
+      </select>
+    </div>
+    <div class="col-span-2">
+      <input name="langkah_judul" maxlength="255" placeholder="Catatan langkah (opsional), mis. kirim jadwal Maret" class="pm-input pm-input-sm">
+    </div>
+  </div>
+  <p x-show="pilih === 'tunda'" x-cloak class="text-xs text-rose-600">Setelah disimpan, pindahkan lead ke tahap <b>Ditunda</b> (dengan tanggal) atau <b>Gagal</b> (dengan alasan).</p>
+</div>

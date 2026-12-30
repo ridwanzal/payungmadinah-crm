@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CPM — CRM Payung Madinah">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c1a785"/>
+      <stop offset="1" stop-color="#796245"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <!-- payung (kanopi) di atas tulisan: penanda keluarga Payung Madinah -->
+  <path d="M14 27a18 13 0 0 1 36 0z" fill="#fff" opacity=".92"/>
+  <path d="M23 27a9 5 0 0 1 9-4a9 5 0 0 1 9 4" fill="none" stroke="#967b57" stroke-width="1.6" opacity=".7"/>
+  <path d="M32 14v-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="32" y="48" text-anchor="middle" font-family="Google Sans, Arial, sans-serif" font-size="17" font-weight="800" letter-spacing="1" fill="#fff">CPM</text>
+</svg>

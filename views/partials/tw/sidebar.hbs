@@ -1,0 +1,57 @@
+{{!-- Sidebar CRM — meniru tw/sidebar.hbs PMC (warna, lebar, pm-nav-link) supaya terasa satu
+     keluarga. Pembeda satu-satunya: logo CPM di brand. --}}
+<div x-data="{ sidebarOpen: false }"
+  @toggle-sidebar.window="sidebarOpen = !sidebarOpen"
+  @open-sidebar.window="sidebarOpen = true"
+  @close-sidebar.window="sidebarOpen = false"
+  @keydown.escape.window="sidebarOpen && (sidebarOpen = false)">
+  <div x-show="sidebarOpen" x-cloak @click="sidebarOpen=false" class="fixed inset-0 z-30 bg-ink-900/40 lg:hidden"></div>
+
+  <aside id="tw-sidebar" x-init="$el.dataset.drawerReady = '1'"
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-white/10 bg-[#24272c] transition-transform duration-200 ease-out lg:translate-x-0"
+    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+    <div class="brand-row flex h-16 shrink-0 items-center gap-2 border-b border-white/10 px-5">
+      <a href="/" class="brand-logo flex min-w-0 flex-1 items-center gap-2.5">
+        <img src="/images/launcher/cpm-logo.svg" class="h-10 w-10" alt="CPM" />
+        <span class="min-w-0 font-display text-xs font-bold leading-tight text-white lg:text-sm">
+          <span class="block truncate">CRM Payung Madinah</span>
+          <span class="block truncate text-[10px] font-medium text-white/60 lg:text-[11px]">Workspace Sales</span>
+        </span>
+      </a>
+      <button @click="sidebarOpen=false" class="rounded-lg p-1.5 text-white/60 hover:bg-white/10 lg:hidden" aria-label="Tutup menu">
+        <i data-lucide="x" class="h-5 w-5"></i>
+      </button>
+    </div>
+
+    <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
+      <p class="px-3 pb-0.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-white/55">{{#if pemantau}}Monitoring{{else}}Kerja Harian{{/if}}</p>
+      {{#if pemantau}}
+      <a href="/analisa/tim" class="pm-nav-link {{#if (startsWith currentPath '/analisa/tim')}}is-active{{/if}}"><i data-lucide="users-round" class="h-[18px] w-[18px]"></i><span>Papan Tim</span></a>
+      {{/if}}
+      {{#unless bacaSaja}}
+      <a href="/" class="pm-nav-link {{#if (eq currentPath '/')}}is-active{{/if}}"><i data-lucide="calendar-check" class="h-[18px] w-[18px]"></i><span>Hari Ini</span></a>
+      {{/unless}}
+      <a href="/lead" class="pm-nav-link {{#if (startsWith currentPath '/lead')}}is-active{{/if}}"><i data-lucide="users" class="h-[18px] w-[18px]"></i><span>Lead</span></a>
+      <a href="/pipeline" class="pm-nav-link {{#if (startsWith currentPath '/pipeline')}}is-active{{/if}}"><i data-lucide="kanban" class="h-[18px] w-[18px]"></i><span>Pipeline</span></a>
+
+      <p class="px-3 pb-0.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-white/55">Penjualan</p>
+      <a href="/paket" class="pm-nav-link {{#if (startsWith currentPath '/paket')}}is-active{{/if}}"><i data-lucide="plane" class="h-[18px] w-[18px]"></i><span>Paket</span></a>
+      <a href="/penawaran" class="pm-nav-link {{#if (startsWith currentPath '/penawaran')}}is-active{{/if}}"><i data-lucide="file-text" class="h-[18px] w-[18px]"></i><span>Penawaran</span></a>
+      <a href="/jamaah-saya" class="pm-nav-link {{#if (startsWith currentPath '/jamaah-saya')}}is-active{{/if}}"><i data-lucide="user-check" class="h-[18px] w-[18px]"></i><span>{{labelJamaah}}</span></a>
+
+      <p class="px-3 pb-0.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-white/55">Analisa</p>
+      <a href="/analisa/minat-bulan" class="pm-nav-link {{#if (startsWith currentPath '/analisa/minat-bulan')}}is-active{{/if}}"><i data-lucide="calendar-range" class="h-[18px] w-[18px]"></i><span>Analisa Minat Bulan</span></a>
+      <a href="/analisa/kinerja" class="pm-nav-link {{#if (startsWith currentPath '/analisa/kinerja')}}is-active{{/if}}"><i data-lucide="trophy" class="h-[18px] w-[18px]"></i><span>Kinerja</span></a>
+      <a href="/analisa/laporan-harian" class="pm-nav-link {{#if (startsWith currentPath '/analisa/laporan-harian')}}is-active{{/if}}"><i data-lucide="clipboard-list" class="h-[18px] w-[18px]"></i><span>Laporan Harian</span></a>
+      {{#if pemimpin}}{{#unless pemantau}}
+      <a href="/analisa/tim" class="pm-nav-link {{#if (startsWith currentPath '/analisa/tim')}}is-active{{/if}}"><i data-lucide="users-round" class="h-[18px] w-[18px]"></i><span>Papan Tim</span></a>
+      {{/unless}}{{/if}}
+      {{#if pengatur}}
+      <a href="/pengaturan" class="pm-nav-link {{#if (startsWith currentPath '/pengaturan')}}is-active{{/if}}"><i data-lucide="settings" class="h-[18px] w-[18px]"></i><span>Pengaturan</span></a>
+      {{/if}}
+
+      <p class="px-3 pb-0.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-white/55">Aplikasi Lain</p>
+      <a href="{{pmcUrl}}" target="_blank" rel="noopener" class="pm-nav-link"><i data-lucide="external-link" class="h-[18px] w-[18px]"></i><span>Buka PMC</span></a>
+    </nav>
+  </aside>
+</div>

@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+'use strict';
+
+// Port 3910 (dev crm-pm-dev 3911) — sengaja beda dari PMC (3900/3901) agar satu VPS
+// bisa menjalankan keduanya berdampingan.
+const http = require('http');
+const app = require('../app');
+
+const port = Number(process.env.PORT) || 3910;
+app.set('port', port);
+
+const server = http.createServer(app);
+server.listen(port);
+server.on('listening', () => {
+  console.log(`CRM Payung Madinah jalan di http://localhost:${port}`);
+  require('../models/timsales.model').mulai();
+  require('../models/kabarpmc.model').mulai();
+  require('../services/mail.queue').mulai();
+});
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') console.error(`Port ${port} sudah dipakai.`);
+  throw err;
+});

@@ -1,0 +1,122 @@
+{{!-- Papan lead berkelompok: satu penggulung mendatar untuk semua kelompok supaya kolomnya sejajar. --}}
+<script>
+  window.papanLead = function () {
+    return {
+      galat: '', galatId: null,
+      async ubah(el, id, jenis) {
+        const lama = el.dataset.lama;
+        el.disabled = true;
+        let j = {};
+        try {
+          const r = await fetch('/lead/' + id + '/' + jenis, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams({ [jenis === 'tahap' ? 'stage' : 'suhu']: el.value }) });
+          j = await r.json();
+        } catch (e) { /* pesan umum di bawah */ }
+        if (j.success) { location.reload(); return; }
+        el.value = lama; el.disabled = false;
+        this.galat = j.message || 'Gagal menyimpan. Coba lagi.'; this.galatId = id;
+      },
+    };
+  };
+</script>
+<div x-data="papanLead()" class="space-y-3">
+  <p x-show="galat" x-cloak role="alert" class="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-md rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 shadow-lg lg:bottom-6">
+    <span x-text="galat"></span> <a :href="'/lead/' + galatId" class="font-semibold underline">Buka lead</a>
+  </p>
+  <div class="overflow-x-auto pb-2">
+    <div class="space-y-6 md:min-w-[1120px]">
+      {{#each kelompok}}
+      <section x-data="{ buka: {{#if terbuka}}true{{else}}false{{/if}} }">
+        <h2 class="sticky left-0 mb-1.5 w-fit">
+          <button type="button" @click="buka = !buka" :aria-expanded="buka" class="flex items-center gap-2 py-1 font-display text-base font-bold {{teks}}">
+            <span class="grid h-5 w-5 place-items-center rounded-full text-white transition-transform {{garis}}" :class="buka || '-rotate-90'"><i data-lucide="chevron-down" class="h-3.5 w-3.5"></i></span>
+            {{label}} <span class="text-xs font-semibold text-ink-500">{{jumlah}} lead · {{pax}} pax</span>
+          </button>
+        </h2>
+
+        <div x-show="buka" {{#unless terbuka}}x-cloak{{/unless}}>
+          {{!-- HP: kartu --}}
+          <ul class="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200 bg-white md:hidden">
+            {{#each rows}}{{> lead/kartu}}{{/each}}
+            {{#if bolehTambah}}<li><a href="/lead/tambah" class="block px-4 py-3 text-sm font-semibold text-gold-700">+ Tambah lead</a></li>{{/if}}
+            {{#if sisa}}<li><a href="/lead?{{qsSemua}}" class="block px-4 py-3 text-sm font-semibold text-gold-700">Lihat semua {{jumlah}} lead</a></li>{{/if}}
+          </ul>
+
+          {{!-- Desktop: papan --}}
+          <table class="hidden w-full table-fixed border-separate border-spacing-0 text-sm md:table">
+            <colgroup>
+              <col class="w-[210px]"><col class="w-[64px]"><col class="w-[122px]"><col class="w-[88px]"><col class="w-[112px]">
+              <col class="w-[130px]"><col class="w-[48px]"><col class="w-[112px]"><col class="w-[124px]"><col class="w-[110px]">
+            </colgroup>
+            <thead class="text-center text-xs font-semibold text-ink-600">
+              <tr>
+                <th scope="col" class="sticky left-0 z-10 bg-[#fbf9f7] px-3 py-2 text-left">Nama & WA</th>
+                <th scope="col" class="px-1 py-2">Pemilik</th><th scope="col" class="px-1 py-2">Tahap</th><th scope="col" class="px-1 py-2">Suhu</th>
+                <th scope="col" class="px-1 py-2">Closing PMC</th><th scope="col" class="px-1 py-2">Progres</th><th scope="col" class="px-1 py-2">Pax</th>
+                <th scope="col" class="px-1 py-2">Minat bulan</th><th scope="col" class="px-1 py-2">Langkah berikut</th><th scope="col" class="px-1 py-2">Sumber</th>
+              </tr>
+            </thead>
+            <tbody class="text-center text-xs text-ink-700 [&_td]:h-11 [&_td]:border-b [&_td]:border-r [&_td]:border-white [&_td]:bg-white [&_td]:border-b-ink-100 [&_td]:border-r-ink-100">
+              {{#each rows}}
+              <tr>
+                <td class="sticky left-0 z-10 !p-0">
+                  <div class="flex h-11 items-center">
+                    <span class="h-full w-1.5 shrink-0 {{../garis}}"></span>
+                    <a href="/lead/{{id}}" class="min-w-0 flex-1 px-2.5 text-left" title="{{nama}}">
+                      <span class="block truncate text-sm font-semibold text-ink-900 hover:text-gold-700">{{#if nama}}{{nama}}{{else}}(tanpa nama){{/if}}</span>
+                      <span class="block truncate text-[11px] text-ink-500">{{telTampil}}{{#if opt_out_at}} · <b class="text-rose-700">opt-out</b>{{/if}}{{#if bebas}} · <b class="text-amber-700" title="Lewat jendela kepemilikan">bebas</b>{{/if}}</span>
+                    </a>
+                    {{#if wa}}<a href="https://wa.me/{{wa}}" target="_blank" rel="noopener" class="grid h-9 w-9 shrink-0 place-items-center text-ink-400 hover:text-emerald-600" title="Buka WhatsApp" aria-label="Buka WhatsApp {{nama}}"><i data-lucide="message-circle" class="h-5 w-5"></i></a>{{/if}}
+                  </div>
+                </td>
+                <td><span class="mx-auto grid h-8 w-8 place-items-center rounded-full bg-gold-100 text-[11px] font-bold text-gold-800" title="{{owner_nama}}{{#if branch_kota}} · {{branch_kota}}{{/if}}" aria-label="{{owner_nama}}">{{inisial owner_nama}}</span></td>
+                <td class="!p-0">
+                  {{#if (dan bisaUbah (eq sifat 'buka'))}}
+                  <select data-lama="{{stage_kode}}" autocomplete="off" @change="ubah($el, {{id}}, 'tahap')" aria-label="Tahap {{nama}}" class="block h-11 w-full cursor-pointer appearance-none border-0 px-1 text-center text-xs font-semibold [text-align-last:center] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white {{kelasTahap}}">
+                    {{#each @root.stages}}{{#if (eq sifat 'buka')}}<option value="{{kode}}" class="bg-white text-ink-900" {{#if (eq kode ../stage_kode)}}selected{{/if}}>{{label}}</option>{{/if}}{{/each}}
+                  </select>
+                  {{else}}<span class="grid h-11 place-items-center font-semibold {{kelasTahap}}">{{stage_label}}</span>{{/if}}
+                </td>
+                <td class="!p-0">
+                  {{#if bisaUbah}}
+                  <select data-lama="{{suhu}}" autocomplete="off" @change="ubah($el, {{id}}, 'suhu')" aria-label="Suhu {{nama}}" class="block h-11 w-full cursor-pointer appearance-none border-0 px-1 text-center text-xs font-semibold capitalize [text-align-last:center] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-gold-500 {{kelasSuhu}}">
+                    <option value="" class="bg-white text-ink-900">–</option>
+                    {{#each @root.opsi.suhu}}<option value="{{this}}" class="bg-white text-ink-900" {{#if (eq this ../suhu)}}selected{{/if}}>{{this}}</option>{{/each}}
+                  </select>
+                  {{else}}<span class="grid h-11 place-items-center font-semibold capitalize {{kelasSuhu}}">{{#if suhu}}{{suhu}}{{else}}–{{/if}}</span>{{/if}}
+                </td>
+                <td class="!p-0"><span class="grid h-11 place-items-center font-semibold {{pmc.kelas}}">{{pmc.label}}</span></td>
+                <td class="px-2">{{> lead/progres}}</td>
+                <td class="font-semibold">{{pax}}</td>
+                <td class="truncate px-1.5" title="{{minatLabel}}">{{minatLabel}}</td>
+                <td class="px-1">
+                  {{#if tindak_lanjut_berikut_at}}<span class="{{#if terlambat}}font-semibold text-rose-700{{/if}}">{{tglJam tindak_lanjut_berikut_at}}{{#if terlambat}}<span class="block text-[11px]">terlambat</span>{{/if}}</span>
+                  {{else if (eq sifat 'buka')}}<span class="font-semibold text-amber-700">belum ada</span>{{else}}–{{/if}}
+                </td>
+                <td class="truncate px-1.5" title="{{sumberLabel}} · {{kanalLabel}}{{#if kampanye}} · {{kampanye}}{{/if}}">{{kanalLabel}}<span class="block truncate text-[11px] text-ink-500">{{sumberLabel}}</span></td>
+              </tr>
+              {{else}}
+              <tr><td colspan="10" class="px-4 text-ink-500">Belum ada lead aktif.</td></tr>
+              {{/each}}
+              {{#if bolehTambah}}
+              <tr><td colspan="10" class="!p-0 text-left"><a href="/lead/tambah" class="flex h-11 items-center text-sm text-ink-600 hover:text-gold-700"><span class="mr-2.5 h-full w-1.5 opacity-50 {{garis}}"></span>+ Tambah lead</a></td></tr>
+              {{/if}}
+            </tbody>
+            {{#if rows.length}}
+            <tfoot class="text-center text-xs text-ink-700">
+              <tr>
+                <td colspan="5" class="px-3 py-2 text-left">{{#if sisa}}<a href="/lead?{{qsSemua}}" class="font-semibold text-gold-700 hover:underline">Lihat semua {{jumlah}} lead</a> <span class="text-ink-500">({{rows.length}} tampil)</span>{{/if}}</td>
+                <td class="bg-ink-100/70 px-2 py-2">{{#if adaProgres}}{{> lead/progres}}<span class="text-[11px] text-ink-500">rata-rata</span>{{/if}}</td>
+                <td class="bg-ink-100/70 py-2 font-bold">{{pax}}<span class="block text-[11px] font-normal text-ink-500">total</span></td>
+                <td class="bg-ink-100/70"></td>
+                <td class="bg-ink-100/70 py-2">{{#if terlambat}}<b class="text-rose-700">{{terlambat}}</b><span class="block text-[11px] text-ink-500">terlambat</span>{{/if}}</td>
+                <td class="bg-ink-100/70"></td>
+              </tr>
+            </tfoot>
+            {{/if}}
+          </table>
+        </div>
+      </section>
+      {{/each}}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,76 @@
+name: CI & Deploy CRM Payung Madinah
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - run: npm run tw:build
+
+  # Hanya dari main (push atau tombol Run workflow), setelah ci hijau.
+  deploy:
+    needs: ci
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Deploy ke crm.payungmadinah.id
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          # Isi salah satu; kunci SSH lebih disarankan.
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: 22
+          command_timeout: 15m
+          script: bash /root/web/payungmadinah-crm/deploy/deploy.sh
+
+  notify:
+    needs: [ci, deploy]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Kirim hasil ke Telegram
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          HASIL_CI: ${{ needs.ci.result }}
+          HASIL_DEPLOY: ${{ needs.deploy.result }}
+          PESAN: ${{ github.event.head_commit.message }}
+          AKTOR: ${{ github.actor }}
+          SHA: ${{ github.sha }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then echo "Secret Telegram kosong, dilewati."; exit 0; fi
+          if [ "$HASIL_DEPLOY" = success ]; then IKON="✅ DEPLOY BERHASIL"
+          elif [ "$HASIL_CI" = failure ]; then IKON="🧪 CI GAGAL, tidak dideploy"
+          else IKON="❌ DEPLOY GAGAL ($HASIL_DEPLOY)"; fi
+          TEKS="$IKON
+          App: CRM Payung Madinah
+          Oleh: $AKTOR
+          Commit: ${SHA:0:7} $(printf '%s\n' "$PESAN" | sed -n 1p)
+          Log: $URL"
+          curl -fsS -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_CHAT}" \
+            --data-urlencode "text=${TEKS}" \
+            -d disable_web_page_preview=true > /dev/null

@@ -1,0 +1,72 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="calendar-range" class="h-5 w-5 text-gold-600"></i> Analisa Minat Bulan</h1>
+    <p class="text-sm text-ink-500">Minat keberangkatan per bulan dari {{#if dipilih}}lead milik <b>{{dipilih.nama}}</b>{{else}}seluruh lead (angka nasional){{/if}}. Satu lead dengan dua bulan dihitung di keduanya.</p>
+  </div>
+  <div x-data="{ salin: false }">
+    <button type="button" @click="navigator.clipboard.writeText($refs.r.value); salin = true; setTimeout(() => salin = false, 2000)" class="pm-btn pm-btn-emerald pm-btn-sm">
+      <i data-lucide="copy" class="h-4 w-4"></i> <span x-text="salin ? 'Tersalin' : 'Salin Ringkasan'"></span>
+    </button>
+    <textarea x-ref="r" class="sr-only" readonly>{{ringkasan}}</textarea>
+  </div>
+</div>
+
+<form method="get" class="pm-card p-4 sm:p-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+  <select name="jendela" class="pm-input pm-input-sm">
+    <option value="semua">Semua lead</option>
+    <option value="7" {{#if (eq f.jendela '7')}}selected{{/if}}>Masuk 7 hari</option>
+    <option value="30" {{#if (eq f.jendela '30')}}selected{{/if}}>Masuk 30 hari</option>
+    <option value="90" {{#if (eq f.jendela '90')}}selected{{/if}}>Masuk 90 hari</option>
+  </select>
+  {{#if sales.length}}
+  <select name="owner" aria-label="Sales" class="pm-input pm-input-sm"><option value="">Semua sales</option>{{#each sales}}<option value="{{id}}" {{#if (sama id ../f.owner)}}selected{{/if}}>{{nama}}</option>{{/each}}</select>
+  {{/if}}
+  <select name="branch" class="pm-input pm-input-sm"><option value="">Semua cabang</option>{{#each cabang}}<option value="{{id}}" {{#if (sama id ../f.branch)}}selected{{/if}}>{{kota}}</option>{{/each}}</select>
+  <select name="kota_start" class="pm-input pm-input-sm"><option value="">Kota start</option>{{#each opsi.kotaStart}}<option value="{{key}}" {{#if (eq key ../f.kota_start)}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <select name="program" class="pm-input pm-input-sm"><option value="">Program</option>{{#each opsi.program}}<option value="{{key}}" {{#if (eq key ../f.program)}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <select name="sumber" class="pm-input pm-input-sm"><option value="">Sumber</option>{{#each opsi.sumber}}<option value="{{key}}" {{#if (eq key ../f.sumber)}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <select name="kanal" class="pm-input pm-input-sm"><option value="">Kanal</option>{{#each opsi.kanal}}<option value="{{key}}" {{#if (eq key ../f.kanal)}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <select name="suhu" class="pm-input pm-input-sm"><option value="">Suhu</option>{{#each opsi.suhu}}<option value="{{this}}" {{#if (eq this ../f.suhu)}}selected{{/if}}>{{this}}</option>{{/each}}</select>
+  <div class="flex gap-1"><button class="pm-btn pm-btn-primary pm-btn-sm flex-1 justify-center">Terapkan</button>
+    <a href="?{{qs}}{{#unless mundur}}&mundur=1{{/unless}}" class="pm-btn pm-btn-ghost pm-btn-sm" title="Tampilkan 6 bulan lalu"><i data-lucide="{{#if mundur}}chevrons-right{{else}}chevrons-left{{/if}}" class="h-4 w-4"></i></a></div>
+</form>
+
+<div class="pm-card !p-0 overflow-x-auto">
+  <table class="w-full min-w-[900px] text-sm">
+    <thead>
+      <tr class="bg-ink-50 text-xs font-semibold text-ink-500">
+        <th class="sticky left-0 z-10 bg-ink-50 px-3 py-2 text-left">Bulan berangkat</th>
+        {{#each kolom}}<th class="px-2 py-2 text-center">{{label}}</th>{{/each}}
+        <th class="px-2 py-2 text-center">Belum tahu</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-ink-100 text-center">
+      <tr>
+        <td class="sticky left-0 bg-white px-3 py-2 text-left text-xs text-ink-400">Grafik pax</td>
+        {{#each kolom}}<td class="px-2 py-2 align-bottom"><div class="mx-auto flex h-16 w-6 items-end rounded bg-ink-50"><div class="w-full rounded bg-gold-400" style="height: {{tinggi}}%"></div></div></td>{{/each}}
+        <td></td>
+      </tr>
+      <tr class="font-semibold text-ink-900"><td class="sticky left-0 bg-white px-3 py-2 text-left">Lead berminat</td>
+        {{#each kolom}}<td class="px-2 py-2">{{#if lead}}{{#if ../bukaLead}}<a href="/lead?{{../qsLead}}&sifat=buka&minat={{periode}}" class="hover:text-gold-700">{{lead}}</a>{{else}}{{lead}}{{/if}}{{else}}<span class="text-ink-200">·</span>{{/if}}</td>{{/each}}
+        <td class="px-2 py-2">{{#if bukaLead}}<a href="/lead?{{qsLead}}&sifat=buka&minat=belum_tahu" class="hover:text-gold-700">{{belumTahu.lead}}</a>{{else}}{{belumTahu.lead}}{{/if}}</td></tr>
+      <tr class="font-semibold text-gold-800"><td class="sticky left-0 bg-white px-3 py-2 text-left">Pax berminat</td>
+        {{#each kolom}}<td class="px-2 py-2">{{#if pax}}{{pax}}{{else}}<span class="text-ink-200">·</span>{{/if}}</td>{{/each}}
+        <td class="px-2 py-2">{{belumTahu.pax}}</td></tr>
+      <tr><td class="sticky left-0 bg-white px-3 py-2 text-left text-rose-700">Panas</td>
+        {{#each kolom}}<td class="px-2 py-2 text-rose-700">{{#if panas}}{{#if ../bukaLead}}<a href="/lead?{{../qsLead}}&sifat=buka&suhu=panas&minat={{periode}}">{{panas}}</a>{{else}}{{panas}}{{/if}} <span class="text-[11px] text-ink-400">({{pax_panas}})</span>{{else}}<span class="text-ink-200">·</span>{{/if}}</td>{{/each}}<td></td></tr>
+      <tr><td class="sticky left-0 bg-white px-3 py-2 text-left">Penawaran / pertimbangan</td>
+        {{#each kolom}}<td class="px-2 py-2">{{#if penawaran}}{{penawaran}}{{else}}<span class="text-ink-200">·</span>{{/if}}</td>{{/each}}<td></td></tr>
+      <tr><td class="sticky left-0 bg-white px-3 py-2 text-left">Siap Daftar</td>
+        {{#each kolom}}<td class="px-2 py-2">{{#if siap_daftar}}{{#if ../bukaLead}}<a href="/lead?{{../qsLead}}&stage=siap_daftar&minat={{periode}}" class="font-bold">{{siap_daftar}}</a>{{else}}<b>{{siap_daftar}}</b>{{/if}} <span class="text-[11px] text-ink-400">({{pax_siap}})</span>{{else}}<span class="text-ink-200">·</span>{{/if}}</td>{{/each}}<td></td></tr>
+      <tr><td class="sticky left-0 bg-white px-3 py-2 text-left text-emerald-700">Terdaftar</td>
+        {{#each kolom}}<td class="px-2 py-2 text-emerald-700">{{#if terdaftar}}{{#if ../bukaLead}}<a href="/lead?{{../qsLead}}&sifat=menang&minat={{periode}}">{{terdaftar}}</a>{{else}}{{terdaftar}}{{/if}}{{else}}<span class="text-ink-200">·</span>{{/if}}</td>{{/each}}<td></td></tr>
+      <tr><td class="sticky left-0 bg-white px-3 py-2 text-left text-emerald-800">ACC (dicatat admin)</td>
+        {{#each kolom}}<td class="px-2 py-2 text-emerald-800">{{#if acc}}{{acc}}{{else}}<span class="text-ink-200">·</span>{{/if}}</td>{{/each}}<td></td></tr>
+      <tr><td class="sticky left-0 bg-white px-3 py-2 text-left text-amber-700">Ditunda</td>
+        {{#each kolom}}<td class="px-2 py-2 text-amber-700">{{#if ditunda}}{{#if ../bukaLead}}<a href="/lead?{{../qsLead}}&sifat=tunda&minat={{periode}}">{{ditunda}}</a>{{else}}{{ditunda}}{{/if}}{{else}}<span class="text-ink-200">·</span>{{/if}}</td>{{/each}}<td></td></tr>
+      <tr class="bg-ink-50/60 text-ink-400"><td class="sticky left-0 bg-ink-50 px-3 py-2 text-left text-xs">Trip buka · kursi tersisa</td>
+        <td colspan="{{tambah kolom.length 1}}" class="px-3 py-2 text-left text-xs"><i data-lucide="plug" class="inline h-3.5 w-3.5"></i> Baris kursi & sinyal "Minat &gt; kursi" tampil setelah API integrasi PMC (I-07) aktif.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="text-xs text-ink-400"><b>Cara hitung:</b> lead/pax/panas = lead aktif (tahap Baru–Siap Daftar) yang memilih bulan itu. Terdaftar & ACC menurut catatan admin di CRM; angka resmi ACC tetap dari PMC.</p>

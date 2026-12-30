@@ -1,0 +1,48 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="clipboard-list" class="h-5 w-5 text-gold-600"></i> Laporan Harian</h1>
+    <p class="text-sm text-ink-500">Draf otomatis dari aktivitas CRM. Periksa, lalu salin ke laporan harian di PMC.</p>
+  </div>
+  <form method="get" class="flex flex-wrap items-center gap-1.5">
+    {{#if pilihan.length}}
+    <select name="admin" class="pm-input pm-input-sm !w-auto">
+      {{#each pilihan}}<option value="{{id}}" {{#if (sama id ../adminId)}}selected{{/if}}>{{nama}}</option>{{/each}}
+    </select>
+    {{/if}}
+    <input type="date" name="tgl" value="{{tgl}}" class="pm-input pm-input-sm !w-auto">
+    <button class="pm-btn pm-btn-primary pm-btn-sm">Tampilkan</button>
+  </form>
+</div>
+
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="pm-stat pm-stat-gold"><span class="pm-stat-ico"><i data-lucide="message-circle" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{h.chat_masuk}}</p><p class="pm-stat-lbl">Chat masuk ({{h.lead_baru}} baru)</p></div></div>
+  <div class="pm-stat pm-stat-sky"><span class="pm-stat-ico"><i data-lucide="send" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{h.chat_follow_up}}</p><p class="pm-stat-lbl">Chat follow up</p></div></div>
+  <div class="pm-stat pm-stat-emerald"><span class="pm-stat-ico"><i data-lucide="messages-square" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{h.konsultasi}}</p><p class="pm-stat-lbl">Konsultasi</p></div></div>
+  <div class="pm-stat pm-stat-amber"><span class="pm-stat-ico"><i data-lucide="flame" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{h.jamaah_prospek}}</p><p class="pm-stat-lbl">Jamaah prospek</p></div></div>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-2">
+  <section class="pm-card p-4 sm:p-5">
+    <h2 class="font-display text-sm font-bold text-ink-900">Rincian</h2>
+    <dl class="mt-2 grid grid-cols-2 gap-y-1.5 text-sm">
+      <dt class="text-ink-500">Chat lama (&gt;30 hari)</dt><dd class="text-right font-semibold">{{h.chat_lama}}</dd>
+      <dt class="text-ink-500">Visitor kantor</dt><dd class="text-right font-semibold">{{h.visitor_kantor}}</dd>
+      <dt class="text-ink-500">Minat plus Dubai / Turki / Thaif</dt><dd class="text-right font-semibold">{{h.plus.dubai}} / {{h.plus.turki}} / {{h.plus.thaif}}</dd>
+      <dt class="text-ink-500">Didaftarkan ke PMC</dt><dd class="text-right font-semibold">{{h.terdaftar}}</dd>
+    </dl>
+    <h3 class="mt-4 text-xs font-semibold uppercase tracking-wider text-ink-400">Asal lead baru</h3>
+    <ul class="mt-1 divide-y divide-ink-100 text-sm">
+      {{#each h.asal}}<li class="flex justify-between py-1.5"><span>{{label}}</span><b>{{n}}</b></li>{{else}}<li class="py-1.5 text-ink-400">Tidak ada lead baru.</li>{{/each}}
+    </ul>
+    <p class="mt-3 text-[11px] text-ink-400">Kolom yang tidak dicatat di CRM (mis. hasil iklan) tetap diisi manual di PMC.</p>
+  </section>
+  <section class="pm-card p-4 sm:p-5" x-data="{ disalin: false }">
+    <div class="flex items-center justify-between">
+      <h2 class="font-display text-sm font-bold text-ink-900">Teks siap salin</h2>
+      <button type="button" class="pm-btn pm-btn-gold pm-btn-xs" @click="navigator.clipboard.writeText($refs.t.value); disalin = true; setTimeout(() => disalin = false, 1500)">
+        <i data-lucide="copy" class="h-3.5 w-3.5"></i> <span x-text="disalin ? 'Tersalin' : 'Salin'">Salin</span>
+      </button>
+    </div>
+    <textarea x-ref="t" readonly rows="14" class="pm-input mt-2 font-mono text-xs">{{teks}}</textarea>
+  </section>
+</div>

@@ -1,0 +1,13 @@
+{{!-- Bottom nav HP — kelas pm-bnav sama dengan PMC (tinggi & safe-area diatur input.css). --}}
+<nav id="tw-bottomnav" aria-label="Navigasi cepat" class="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around bg-white lg:hidden">
+  {{#if bacaSaja}}
+  <a href="/analisa/tim" class="pm-bnav {{#if (startsWith currentPath '/analisa/tim')}}is-active{{/if}}"><i data-lucide="users-round"></i><span>Papan Tim</span></a>
+  <a href="/analisa/kinerja" class="pm-bnav {{#if (startsWith currentPath '/analisa/kinerja')}}is-active{{/if}}"><i data-lucide="trophy"></i><span>Kinerja</span></a>
+  {{else}}
+  <a href="/" class="pm-bnav {{#if (eq currentPath '/')}}is-active{{/if}}"><i data-lucide="calendar-check"></i><span>Hari Ini</span></a>
+  {{/if}}
+  <a href="/lead" class="pm-bnav {{#if (startsWith currentPath '/lead')}}is-active{{/if}}"><i data-lucide="users"></i><span>Lead</span></a>
+  {{#unless bacaSaja}}<a href="/lead/tambah" class="pm-bnav" aria-label="Tambah Cepat"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-500 text-white shadow-sm"><i data-lucide="plus"></i></span></a>{{/unless}}
+  <a href="/paket" class="pm-bnav {{#if (startsWith currentPath '/paket')}}is-active{{/if}}"><i data-lucide="plane"></i><span>Paket</span></a>
+  <button type="button" onclick="window.dispatchEvent(new CustomEvent('toggle-sidebar'))" class="pm-bnav"><i data-lucide="menu"></i><span>Menu</span></button>
+</nav>

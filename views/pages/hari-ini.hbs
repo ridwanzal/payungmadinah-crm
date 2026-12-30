@@ -1,0 +1,125 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="calendar-check" class="h-5 w-5 text-gold-600"></i> Assalamualaikum, {{sapa}}</h1>
+    <p class="text-sm text-ink-500">{{hitung.hari}} tindak lanjut hari ini · {{hitung.terlambat}} terlambat · {{hitung.baru}} lead baru{{#if tim}} · <b>tampilan tim</b>{{/if}}</p>
+  </div>
+  <div class="flex gap-2">
+    {{#if pemimpin}}
+    <div class="inline-flex rounded-xl border border-ink-200 bg-white p-0.5 text-xs font-semibold">
+      <a href="/" class="rounded-lg px-3 py-1.5 {{#unless tim}}bg-gold-500 text-white{{else}}text-ink-500{{/unless}}">Saya</a>
+      <a href="/?tim=1" class="rounded-lg px-3 py-1.5 {{#if tim}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}">Tim</a>
+    </div>
+    {{/if}}
+    <a href="/lead/tambah" class="pm-btn pm-btn-primary pm-btn-sm"><i data-lucide="plus" class="h-4 w-4"></i> Lead</a>
+    <a href="/lead/tambah?mode=tempel" class="pm-btn pm-btn-outline pm-btn-sm"><i data-lucide="clipboard-paste" class="h-4 w-4"></i> Tempel Chat</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <a href="#perlu-dibalas" class="pm-stat pm-stat-amber"><span class="pm-stat-ico"><i data-lucide="message-circle" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{hitung.baru}}</p><p class="pm-stat-lbl">Perlu dibalas</p></div></a>
+  <a href="#terlambat" class="pm-stat pm-stat-rose"><span class="pm-stat-ico"><i data-lucide="alarm-clock" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{hitung.terlambat}}</p><p class="pm-stat-lbl">Terlambat</p></div></a>
+  <a href="#hari-ini" class="pm-stat pm-stat-gold"><span class="pm-stat-ico"><i data-lucide="list-checks" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{hitung.hari}}</p><p class="pm-stat-lbl">Tindak lanjut hari ini</p></div></a>
+  <a href="#tanpa-langkah" class="pm-stat pm-stat-sky"><span class="pm-stat-ico"><i data-lucide="circle-help" class="h-5 w-5"></i></span><div class="pm-stat-body"><p class="pm-stat-val">{{hitung.tanpa}}</p><p class="pm-stat-lbl">Tanpa langkah berikut</p></div></a>
+</div>
+
+{{!-- Perlu dibalas --}}
+<section id="perlu-dibalas" class="pm-card !p-0">
+  <div class="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
+    <i data-lucide="message-circle" class="h-4 w-4 text-amber-500"></i>
+    <h2 class="font-display text-sm font-bold text-ink-900">Perlu dibalas</h2>
+    <span class="pm-badge pm-badge-amber">{{hitung.baru}}</span>
+  </div>
+  {{#if baru.length}}
+  <ul class="divide-y divide-ink-100">
+    {{#each baru}}
+    <li class="flex items-center gap-3 px-4 py-2.5">
+      <a href="/lead/{{id}}" class="min-w-0 flex-1">
+        <p class="truncate text-sm font-semibold text-ink-900">{{#if nama}}{{nama}}{{else}}{{telTampil}}{{/if}} {{#if ../tim}}<span class="text-xs font-normal text-ink-400">· {{owner_nama}}</span>{{/if}}</p>
+        <p class="truncate text-xs text-ink-500">{{#if minatLabel}}{{minatLabel}} · {{/if}}{{pax}} pax · masuk {{relatif kontak_pertama_at}}</p>
+      </a>
+      <a href="/lead/{{id}}#wa" class="pm-btn pm-btn-emerald pm-btn-xs"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i> Balas</a>
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="px-4 py-5 text-center text-sm text-ink-400">Semua lead baru sudah dibalas. 👍</p>
+  {{/if}}
+</section>
+
+{{!-- Daftar tugas: terlambat & hari ini --}}
+<section id="terlambat" class="pm-card !p-0">
+  <div class="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
+    <i data-lucide="alarm-clock" class="h-4 w-4 text-rose-500"></i>
+    <h2 class="font-display text-sm font-bold text-ink-900">Terlambat</h2>
+    <span class="pm-badge pm-badge-red">{{hitung.terlambat}}</span>
+  </div>
+  {{#if terlambat.length}}
+  <ul class="divide-y divide-ink-100">{{#each terlambat}}{{> lead/barisTugas tim=../tim}}{{/each}}</ul>
+  {{else}}
+  <p class="px-4 py-5 text-center text-sm text-ink-400">Tidak ada yang terlambat.</p>
+  {{/if}}
+</section>
+
+<section id="hari-ini" class="pm-card !p-0">
+  <div class="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
+    <i data-lucide="list-checks" class="h-4 w-4 text-gold-600"></i>
+    <h2 class="font-display text-sm font-bold text-ink-900">Hari ini</h2>
+    <span class="pm-badge pm-badge-gold">{{hitung.hari}}</span>
+  </div>
+  {{#if hari.length}}
+  <ul class="divide-y divide-ink-100">{{#each hari}}{{> lead/barisTugas tim=../tim}}{{/each}}</ul>
+  {{else}}
+  <p class="px-4 py-5 text-center text-sm text-ink-400">Belum ada tindak lanjut untuk hari ini.</p>
+  {{/if}}
+</section>
+
+{{#if tunda.length}}
+<section class="pm-card !p-0">
+  <div class="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
+    <i data-lucide="hourglass" class="h-4 w-4 text-amber-700"></i>
+    <h2 class="font-display text-sm font-bold text-ink-900">Peluang: lead ditunda segera aktif</h2>
+  </div>
+  <ul class="divide-y divide-ink-100">
+    {{#each tunda}}
+    <li class="flex items-center gap-3 px-4 py-2.5">
+      <a href="/lead/{{id}}" class="min-w-0 flex-1">
+        <p class="truncate text-sm font-semibold text-ink-900">{{#if nama}}{{nama}}{{else}}{{kode}}{{/if}}</p>
+        <p class="text-xs text-ink-500">Ditunda sampai {{tglPendek ditunda_sampai}}</p>
+      </a>
+    </li>
+    {{/each}}
+  </ul>
+</section>
+{{/if}}
+
+<section id="tanpa-langkah" class="pm-card !p-0">
+  <div class="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
+    <i data-lucide="circle-help" class="h-4 w-4 text-sky-600"></i>
+    <h2 class="font-display text-sm font-bold text-ink-900">Tanpa langkah berikut</h2>
+    <span class="pm-badge pm-badge-blue">{{hitung.tanpa}}</span>
+  </div>
+  {{#if tanpa.length}}
+  <ul class="divide-y divide-ink-100">
+    {{#each tanpa}}
+    <li class="flex items-center gap-3 px-4 py-2.5">
+      <a href="/lead/{{id}}?langkah=1" class="min-w-0 flex-1">
+        <p class="truncate text-sm font-semibold text-ink-900">{{#if nama}}{{nama}}{{else}}{{kode}}{{/if}} {{#if ../tim}}<span class="text-xs font-normal text-ink-400">· {{owner_nama}}</span>{{/if}}</p>
+        <p class="text-xs text-ink-500"><span class="pm-badge pm-badge-{{stage_warna}}">{{stage_label}}</span> aktivitas terakhir {{relatif aktivitas_terakhir_at}}</p>
+      </a>
+      <a href="/lead/{{id}}?langkah=1" class="pm-btn pm-btn-outline pm-btn-xs">Atur</a>
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="px-4 py-5 text-center text-sm text-ink-400">Setiap lead aktif sudah punya langkah berikut.</p>
+  {{/if}}
+</section>
+
+<section class="pm-card p-4 sm:p-5 flex items-center gap-3 text-sm">
+  <span class="pm-cardico pm-cardico-emerald"><i data-lucide="trophy" class="h-5 w-5"></i></span>
+  <div class="flex-1">
+    <p class="font-semibold text-ink-800">Periode {{periode.label}}</p>
+    <p class="text-xs text-ink-500">ACC & peringkat resmi tetap dari PMC. Angka ini tampil di sini setelah API integrasi PMC aktif.</p>
+  </div>
+  <a href="{{pmcUrl}}" class="pm-btn pm-btn-outline pm-btn-xs">Lihat di PMC</a>
+</section>

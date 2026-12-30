@@ -1,0 +1,13 @@
+<li>
+  <a href="/lead/{{id}}" class="block px-4 py-3">
+    <div class="flex items-center gap-2">
+      <p class="min-w-0 flex-1 truncate text-sm font-semibold text-ink-900">{{#if nama}}{{nama}}{{else}}{{telTampil}}{{/if}}</p>
+      <span class="pm-badge pm-badge-{{stage_warna}}">{{stage_label}}</span>
+    </div>
+    <p class="mt-0.5 text-xs text-ink-500">{{minatLabel}} · {{pax}} pax · {{kanalLabel}}{{#if suhu}} · <span class="capitalize">{{suhu}}</span>{{/if}}</p>
+    <p class="mt-0.5 text-xs {{#if terlambat}}font-semibold text-rose-600{{else}}text-ink-400{{/if}}">
+      {{#if tindak_lanjut_berikut_at}}Langkah: {{tglJam tindak_lanjut_berikut_at}}{{else}}{{#if (eq sifat 'buka')}}Tanpa langkah berikut{{/if}}{{/if}}
+      {{#if bebas}} · <span class="text-amber-600">Bebas</span>{{/if}}{{#unless milikSaya}} · {{owner_nama}}{{/unless}}
+    </p>
+  </a>
+</li>

@@ -1,0 +1,62 @@
+<script type="application/json" id="data-penawaran">{{{json klien}}}</script>
+<script>
+  window.detailPenawaran = () => {
+    const D = JSON.parse(document.getElementById('data-penawaran').textContent);
+    return {
+      teks: D.teks, galat: '', tersalin: false, adaWa: !!D.wa,
+      async kirim() {
+        this.galat = '';
+        // Tab dibuka langsung saat klik; dibuka setelah menunggu server akan diblokir browser.
+        const tab = window.open('', '_blank');
+        try {
+          const r = await fetch('/penawaran/' + D.id + '/kirim', { method: 'POST', headers: { Accept: 'application/json' } });
+          const j = await r.json();
+          if (!j.success) throw new Error(j.message);
+          const url = 'https://wa.me/' + D.wa + '?text=' + encodeURIComponent(this.teks);
+          if (tab) { tab.opener = null; tab.location = url; location.reload(); } else location.href = url;
+        } catch (e) { if (tab) tab.close(); this.galat = e.message || 'Gagal mencatat pengiriman. Coba lagi.'; }
+      },
+      async salin() { await navigator.clipboard.writeText(D.tautan); this.tersalin = true; setTimeout(() => { this.tersalin = false; }, 2000); },
+    };
+  };
+</script>
+<div class="flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <a href="/lead/{{lead.id}}" class="text-xs font-semibold text-gold-700">← {{#if lead.nama}}{{lead.nama}}{{else}}{{lead.kode}}{{/if}}</a>
+    <h1 class="flex flex-wrap items-center gap-2 font-display text-lg font-bold text-ink-900">Penawaran v{{p.versi}} <span class="pm-badge {{p.status_.badge}}">{{p.status_.label}}</span></h1>
+    <p class="text-sm text-ink-500">Berlaku s.d. {{tglPendek p.berlaku_sampai}} · {{p.pax}} orang{{#if p.jumlah_lihat}} · dilihat {{p.jumlah_lihat}}×, terakhir {{tglJam p.dilihat_terakhir_at}}{{/if}}</p>
+  </div>
+  {{#if bolehUbah}}<a href="/penawaran/baru?lead={{lead.id}}" class="pm-btn pm-btn-outline pm-btn-sm"><i data-lucide="copy-plus" class="h-4 w-4"></i> Buat versi baru</a>{{/if}}
+</div>
+{{#if p.harga_berubah}}<p class="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">Harga atau ketersediaan trip di penawaran ini sudah berubah di PMC. Buat versi baru sebelum melanjutkan.</p>{{/if}}
+<div class="grid gap-4 lg:grid-cols-5">
+  <div class="space-y-3 lg:col-span-3">
+    {{#each p.opsi}}
+    <section class="pm-card space-y-2 p-4 sm:p-5">
+      <div class="flex flex-wrap items-start justify-between gap-2"><div><h2 class="font-display text-sm font-bold text-ink-900">{{trip.nama}}</h2>
+        <p class="text-xs text-ink-500">{{tglPendek trip.berangkat}}{{#if trip.pulang}} – {{tglPendek trip.pulang}}{{/if}} · {{tierLabel}} · <span class="capitalize">{{kamar}}</span></p></div>
+        <p class="text-right font-bold text-gold-700">Rp {{ribu total}}<span class="block text-xs font-normal text-ink-400">Rp {{ribu harga}} per orang</span></p></div>
+      {{#if bayiMenyusul}}<p class="text-xs text-amber-700">Harga bayi belum ada di PMC, tertulis "dikonfirmasi admin".</p>{{/if}}
+      {{#if (dan ../bolehUbah ../p.hidup)}}<form method="post" action="/penawaran/{{../p.id}}/terima"><button name="opsi" value="{{@index}}" class="pm-btn pm-btn-emerald pm-btn-xs">Jamaah setuju pilihan ini</button></form>{{/if}}
+      {{#if (dan (eq ../p.status 'diterima') (sama @index ../p.opsi_dipilih))}}<span class="pm-badge pm-badge-green">Dipilih jamaah</span>{{/if}}
+    </section>
+    {{/each}}
+  </div>
+  <div class="space-y-3 lg:col-span-2">
+    <section class="pm-card space-y-2 p-4 sm:p-5" x-data="detailPenawaran()">
+      <h2 class="font-display text-sm font-bold text-ink-900">Kirim ke jamaah</h2>
+      {{#if (dan bolehUbah p.hidup)}}
+      <textarea x-model="teks" rows="5" aria-label="Pesan WhatsApp" class="pm-input text-sm"></textarea>
+      <button type="button" x-show="adaWa" @click="kirim()" class="pm-btn pm-btn-emerald w-full justify-center"><i data-lucide="send" class="h-4 w-4"></i> Buka WhatsApp</button>
+      <p x-show="!adaWa" x-cloak class="text-xs text-amber-700">Lead ini belum punya nomor WA. Salin tautannya untuk dikirim lewat kanal lain.</p>
+      <p x-show="galat" x-cloak x-text="galat" class="text-xs text-rose-600"></p>
+      {{/if}}
+      <div class="flex gap-1.5"><button type="button" @click="salin()" class="pm-btn pm-btn-outline pm-btn-sm flex-1 justify-center" x-text="tersalin ? 'Tersalin' : 'Salin tautan'">Salin tautan</button>
+        <a href="{{tautan}}" target="_blank" rel="noopener" class="pm-btn pm-btn-outline pm-btn-sm flex-1 justify-center">Lihat halaman</a></div>
+    </section>
+    {{#if (gt versi.length 1)}}
+    <section class="pm-card space-y-1.5 p-4 sm:p-5"><h2 class="font-display text-sm font-bold text-ink-900">Versi</h2>
+      {{#each versi}}<a href="/penawaran/{{id}}" class="flex items-center gap-2 text-xs hover:text-gold-700">v{{versi}} · {{tglJam created_at}} <span class="pm-badge {{status_.badge}}">{{status_.label}}</span></a>{{/each}}</section>
+    {{/if}}
+  </div>
+</div>

@@ -1,0 +1,210 @@
+<script src="/js/bersama/telepon.js"></script>
+<script src="/js/bersama/periode.js"></script>
+<script src="/js/bersama/tempelchat.js"></script>
+<script>
+  window.formLead = function (awal, preset, kampanye, namaAdmin) {
+    const a = awal || {};
+    const arr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+    return {
+      mode: preset === 'tempel' ? 'tempel' : (preset === 'visitor' || a.mode === 'lengkap' ? 'lengkap' : 'cepat'),
+      chat: a.chat || '',
+      hasil: null,
+      f: {
+        phone: a.phone || '', nama: a.nama || '', ig_handle: a.ig_handle || '',
+        sumber: a.sumber || 'organik', kanal: a.kanal || (preset === 'visitor' ? 'visitor' : ''),
+        minat: arr(a.minat_bulan), belumTahu: a.minat_belum_tahu === '1',
+        pax: Number(a.pax_dewasa) || 1, catatan: a.catatan || '', kota: a.kota || '', kota_start: a.kota_start || '',
+        budget_min: a.budget_min || '', budget_max: a.budget_max || '', program: a.program || '', tipe_kamar: a.tipe_kamar || '',
+        kampanye: a.kampanye || '', kontak_pertama_at: a.kontak_pertama_at || '', jenis_kelamin: a.jenis_kelamin || '',
+      },
+      anggota: [],
+      get telValid() { return !this.f.phone || !!CrmTelepon.normal(this.f.phone); },
+      get telTampil() { const n = CrmTelepon.normal(this.f.phone); return n ? CrmTelepon.tampil(n) : ''; },
+      toggleMinat(p) { const i = this.f.minat.indexOf(p); if (i >= 0) this.f.minat.splice(i, 1); else { this.f.minat.push(p); this.f.belumTahu = false; } },
+      baca() {
+        const h = CrmTempelChat.urai(this.chat, { namaAdmin });
+        this.hasil = h;
+        if (h.telepon) this.f.phone = CrmTelepon.tampil(h.telepon);
+        if (h.nama) this.f.nama = h.nama;
+        if (h.minat_bulan.length) { this.f.minat = h.minat_bulan.slice(); this.f.belumTahu = false; }
+        if (h.pax) this.f.pax = h.pax;
+        if (h.kota) this.f.kota = h.kota;
+        if (h.kota_start) this.f.kota_start = h.kota_start;
+        if (h.budget_min) this.f.budget_min = h.budget_min;
+        if (h.budget_max) this.f.budget_max = h.budget_max;
+        if (h.program) this.f.program = h.program;
+        if (h.tipe_kamar) this.f.tipe_kamar = h.tipe_kamar;
+        if (h.kontak_pertama_at) this.f.kontak_pertama_at = h.kontak_pertama_at.slice(0, 16).replace(' ', 'T');
+        if (h.kampanye) {
+          this.f.kampanye = h.kampanye;
+          const k = kampanye.find((x) => x.kode === h.kampanye);
+          if (k) { this.f.sumber = k.sumber; this.f.kanal = k.kanal; }
+        }
+        const catat = [];
+        if (h.program_plus.length) catat.push('Plus ' + h.program_plus.join(', '));
+        if (h.tier) catat.push('Minat tier ' + h.tier);
+        if (h.tanya_jumlah) catat.push('Sekeluarga — tanyakan jumlah orang');
+        if (catat.length && !this.f.catatan) this.f.catatan = catat.join('; ');
+      },
+      jt(v) { const n = Number(v); return n ? (n / 1e6).toLocaleString('id-ID') + ' jt' : ''; },
+    };
+  };
+</script>
+
+<script>window.__tambah = { isian: {{json isian}}, preset: {{json preset}}, kampanye: {{json kampanye}}, namaAdmin: {{json namaAdmin}} };</script>
+<div x-data="formLead(__tambah.isian, __tambah.preset, __tambah.kampanye, __tambah.namaAdmin)" class="mx-auto max-w-3xl space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="user-plus" class="h-5 w-5 text-gold-600"></i> Tambah Lead</h1>
+    <div class="inline-flex rounded-xl border border-ink-200 bg-white p-0.5 text-sm font-semibold">
+      <button type="button" @click="mode='cepat'" :class="mode==='cepat' ? 'bg-gold-500 text-white' : 'text-ink-500'" class="rounded-lg px-3 py-1.5">Cepat</button>
+      <button type="button" @click="mode='tempel'" :class="mode==='tempel' ? 'bg-gold-500 text-white' : 'text-ink-500'" class="rounded-lg px-3 py-1.5">Tempel Chat</button>
+      <button type="button" @click="mode='lengkap'" :class="mode==='lengkap' ? 'bg-gold-500 text-white' : 'text-ink-500'" class="rounded-lg px-3 py-1.5">Lengkap</button>
+    </div>
+  </div>
+
+  <form method="post" action="/lead" class="space-y-4" autocomplete="off">
+    <input type="hidden" name="preset" value="{{preset}}">
+    <input type="hidden" name="mode" :value="mode">
+
+    {{!-- Tempel Chat (LEAD-02) --}}
+    <div x-show="mode==='tempel'" x-cloak class="pm-card p-4 sm:p-5 space-y-2">
+      <label class="pm-label" for="chat">Tempel chat WhatsApp</label>
+      <textarea id="chat" name="chat" x-model="chat" rows="6" class="pm-input font-mono text-xs"
+        placeholder="Salin pesan dari WhatsApp lalu tempel di sini. Contoh:&#10;21/12/26 10.15 - Ibu Siti: Assalamualaikum, mau tanya umroh Maret berdua dari Palembang, budget 35an"
+        @paste="$nextTick(() => baca())"></textarea>
+      <div class="flex items-center gap-2">
+        <button type="button" @click="baca()" class="pm-btn pm-btn-gold pm-btn-sm"><i data-lucide="wand-sparkles" class="h-4 w-4"></i> Baca chat</button>
+        <p class="text-xs text-ink-400">Periksa usulan di bawah. Ruas yang tak terbaca dibiarkan kosong.</p>
+      </div>
+      <template x-if="hasil">
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <span class="pm-badge pm-badge-gray" x-show="hasil.nama" x-text="'Nama: ' + hasil.nama"></span>
+          <span class="pm-badge pm-badge-gray" x-show="hasil.telepon" x-text="'WA: ' + hasil.telepon"></span>
+          <span class="pm-badge pm-badge-gold" x-show="hasil.minat_bulan.length" x-text="'Minat: ' + hasil.minat_bulan.map(p => CrmPeriode.label(p)).join(', ')"></span>
+          <span class="pm-badge pm-badge-gray" x-show="hasil.pax" x-text="hasil.pax + ' pax'"></span>
+          <span class="pm-badge pm-badge-gray" x-show="hasil.kota" x-text="hasil.kota + ' (' + hasil.kota_start + ')'"></span>
+          <span class="pm-badge pm-badge-gray" x-show="hasil.budget_max" x-text="'Budget ≈ ' + jt(hasil.budget_min || hasil.budget_max)"></span>
+          <span class="pm-badge pm-badge-purple" x-show="hasil.kampanye" x-text="'Kampanye ' + hasil.kampanye"></span>
+          <span class="pm-badge pm-badge-blue" x-show="hasil.program" x-text="hasil.program.replace('_', ' ')"></span>
+        </div>
+      </template>
+    </div>
+
+    <div class="pm-card p-4 sm:p-5 space-y-4">
+      {{!-- Kontak --}}
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="pm-label" for="phone">Nomor WA</label>
+          <input id="phone" name="phone" x-model="f.phone" inputmode="tel" placeholder="0812… / +62 812…" class="pm-input" :class="!telValid && 'border-rose-400'" autofocus>
+          <p class="mt-1 text-xs" :class="telValid ? 'text-ink-400' : 'text-rose-600'" x-text="telValid ? telTampil : 'Nomor belum valid'"></p>
+        </div>
+        <div>
+          <label class="pm-label" for="nama">Nama / panggilan</label>
+          <input id="nama" name="nama" x-model="f.nama" maxlength="128" placeholder="mis. Bu Siti" class="pm-input">
+        </div>
+        <div x-show="mode==='lengkap' || !f.phone" x-cloak>
+          <label class="pm-label" for="ig">Instagram / TikTok (bila belum ada nomor)</label>
+          <input id="ig" name="ig_handle" x-model="f.ig_handle" placeholder="@akun" class="pm-input">
+        </div>
+      </div>
+
+      {{!-- Sumber × Kanal --}}
+      <div>
+        <p class="pm-label">Sumber</p>
+        <div class="flex flex-wrap gap-1.5">
+          {{#each opsi.sumber}}
+          <label class="cursor-pointer"><input type="radio" name="sumber" value="{{key}}" x-model="f.sumber" class="peer sr-only">
+            <span class="inline-flex rounded-full border border-ink-200 px-3 py-1 text-xs font-medium text-ink-600 peer-checked:border-gold-500 peer-checked:bg-gold-50 peer-checked:text-gold-800">{{label}}</span></label>
+          {{/each}}
+        </div>
+        <p class="pm-label mt-3">Kanal</p>
+        <div class="flex flex-wrap gap-1.5">
+          {{#each opsi.kanal}}
+          <label class="cursor-pointer"><input type="radio" name="kanal" value="{{key}}" x-model="f.kanal" class="peer sr-only">
+            <span class="inline-flex rounded-full border border-ink-200 px-3 py-1 text-xs font-medium text-ink-600 peer-checked:border-gold-500 peer-checked:bg-gold-50 peer-checked:text-gold-800">{{label}}</span></label>
+          {{/each}}
+        </div>
+        {{#if kampanye.length}}
+        <div class="mt-3">
+          <p class="pm-label">Kampanye</p>
+          <div class="flex flex-wrap gap-1.5">
+            {{#each kampanye}}
+            <label class="cursor-pointer"><input type="radio" name="kampanye" value="{{kode}}" x-model="f.kampanye" @change="f.sumber='{{sumber}}'; f.kanal='{{kanal}}'" class="peer sr-only">
+              <span class="inline-flex rounded-full border border-ink-200 px-3 py-1 text-xs font-medium text-ink-600 peer-checked:border-purple-500 peer-checked:bg-purple-50 peer-checked:text-purple-800" title="{{nama}}">{{kode}}</span></label>
+            {{/each}}
+          </div>
+        </div>
+        {{else}}
+        <input type="hidden" name="kampanye" :value="f.kampanye">
+        {{/if}}
+      </div>
+
+      {{!-- Minat bulan --}}
+      <div>
+        <p class="pm-label">Minat bulan berangkat</p>
+        <div class="flex flex-wrap gap-1.5">
+          {{#each opsi.minat}}
+          <button type="button" @click="toggleMinat('{{v}}')" :class="f.minat.includes('{{v}}') ? 'border-gold-500 bg-gold-500 text-white' : 'border-ink-200 text-ink-600'" class="rounded-full border px-2.5 py-1 text-xs font-medium">{{label}}</button>
+          {{/each}}
+          <button type="button" @click="f.belumTahu = !f.belumTahu; if (f.belumTahu) f.minat = []" :class="f.belumTahu ? 'border-ink-700 bg-ink-700 text-white' : 'border-dashed border-ink-300 text-ink-500'" class="rounded-full border px-2.5 py-1 text-xs font-medium">Belum tahu</button>
+        </div>
+        <template x-for="p in f.minat" :key="p"><input type="hidden" name="minat_bulan" :value="p"></template>
+        <input type="hidden" name="minat_belum_tahu" :value="f.belumTahu ? '1' : ''">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div>
+          <p class="pm-label">Jumlah pax</p>
+          <div class="flex items-center gap-1">
+            <button type="button" @click="f.pax = Math.max(1, f.pax - 1)" class="pm-btn pm-btn-outline pm-btn-sm !px-2.5">−</button>
+            <input name="pax_dewasa" x-model.number="f.pax" type="number" min="1" max="500" class="pm-input text-center !w-16">
+            <button type="button" @click="f.pax++" class="pm-btn pm-btn-outline pm-btn-sm !px-2.5">+</button>
+          </div>
+        </div>
+        <div class="col-span-1 sm:col-span-2">
+          <label class="pm-label" for="catatan">Catatan</label>
+          <input id="catatan" name="catatan" x-model="f.catatan" maxlength="2000" placeholder="satu baris, mis. tanya paket plus Turki" class="pm-input">
+        </div>
+      </div>
+
+      {{!-- Lengkap (LEAD-03) --}}
+      <div x-show="mode !== 'cepat'" x-cloak class="grid gap-3 border-t border-ink-100 pt-4 sm:grid-cols-3">
+        <div><label class="pm-label">Kota pelanggan</label><input name="kota" x-model="f.kota" class="pm-input" maxlength="64"></div>
+        <div><label class="pm-label">Kota start</label>
+          <select name="kota_start" x-model="f.kota_start" class="pm-input"><option value="">–</option>{{#each opsi.kotaStart}}<option value="{{key}}">{{label}}</option>{{/each}}</select></div>
+        <div><label class="pm-label">Program</label>
+          <select name="program" x-model="f.program" class="pm-input"><option value="">–</option>{{#each opsi.program}}<option value="{{key}}">{{label}}</option>{{/each}}</select></div>
+        <div><label class="pm-label">Budget min (jt / rupiah)</label><input name="budget_min" x-model="f.budget_min" class="pm-input" placeholder="30"></div>
+        <div><label class="pm-label">Budget maks</label><input name="budget_max" x-model="f.budget_max" class="pm-input" placeholder="40"></div>
+        <div><label class="pm-label">Tipe kamar</label>
+          <select name="tipe_kamar" x-model="f.tipe_kamar" class="pm-input"><option value="">–</option>{{#each opsi.kamar}}<option value="{{this}}" class="capitalize">{{this}}</option>{{/each}}</select></div>
+        <div><label class="pm-label">Jenis kelamin</label>
+          <select name="jenis_kelamin" x-model="f.jenis_kelamin" class="pm-input"><option value="">–</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
+        <div><label class="pm-label">Pax anak</label><input name="pax_anak" type="number" min="0" value="0" class="pm-input"></div>
+        <div><label class="pm-label">Pax bayi</label><input name="pax_bayi" type="number" min="0" value="0" class="pm-input"></div>
+        <div class="sm:col-span-2"><label class="pm-label">Chat pertama masuk (bila bukan sekarang)</label><input type="datetime-local" name="kontak_pertama_at" x-model="f.kontak_pertama_at" class="pm-input"></div>
+        <div><label class="pm-label">Rombongan / organisasi</label><input name="organisasi" class="pm-input" maxlength="128" placeholder="mis. Majelis Taklim …"></div>
+
+        <div class="sm:col-span-3">
+          <p class="pm-label">Anggota keluarga / rombongan</p>
+          <template x-for="(a, i) in anggota" :key="i">
+            <div class="mb-1.5 flex gap-1.5">
+              <input name="anggota_nama" x-model="a.nama" placeholder="Nama" class="pm-input pm-input-sm">
+              <select name="anggota_hubungan" x-model="a.hubungan" class="pm-input pm-input-sm !w-40">{{#each opsi.hubungan}}<option value="{{this}}">{{this}}</option>{{/each}}</select>
+              <button type="button" @click="anggota.splice(i,1)" class="pm-btn pm-btn-ghost pm-btn-xs"><i data-lucide="x" class="h-4 w-4"></i></button>
+            </div>
+          </template>
+          <button type="button" @click="anggota.push({ nama: '', hubungan: 'istri' }); f.pax = Math.max(f.pax, anggota.length)" class="pm-btn pm-btn-outline pm-btn-xs"><i data-lucide="plus" class="h-3.5 w-3.5"></i> Anggota</button>
+        </div>
+        {{#if (eq preset 'visitor')}}
+        <div class="sm:col-span-3"><label class="pm-label">Hasil kunjungan kantor</label><textarea name="hasil_kunjungan" rows="3" class="pm-input" placeholder="Yang dibahas saat datang ke kantor"></textarea></div>
+        {{/if}}
+      </div>
+    </div>
+
+    <div class="sticky bottom-20 z-10 flex gap-2 lg:bottom-4">
+      <button type="submit" class="pm-btn pm-btn-primary flex-1 justify-center" :disabled="!telValid"><i data-lucide="save" class="h-4 w-4"></i> Simpan lead</button>
+      <a href="/lead" class="pm-btn pm-btn-outline">Batal</a>
+    </div>
+  </form>
+</div>

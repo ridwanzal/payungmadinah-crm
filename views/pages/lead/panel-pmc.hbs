@@ -1,0 +1,17 @@
+{{#if riwayat}}
+<div class="rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-900">
+  <p class="font-semibold">Nomor ini sudah dikenal di PMC{{#if riwayat.alumni}} · alumni {{riwayat.alumni}} keberangkatan{{/if}}</p>
+  <p>Atas nama {{#each riwayat.nama}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+  {{#each riwayat.aktif}}<p>Terdaftar di {{trip}} ({{tglPendek berangkat}}){{#if sales}}, sales {{sales}}{{/if}}</p>{{/each}}
+</div>
+{{/if}}
+{{#if galat}}<p class="text-xs text-amber-700">Tagihan & dokumen belum bisa dimuat dari PMC. Muat ulang halaman untuk mencoba lagi.</p>{{/if}}
+{{#each daftar}}
+<div class="rounded-xl border border-ink-100 px-3 py-2 text-xs">
+  <div class="flex items-center justify-between gap-2"><b class="text-sm text-ink-900">{{nama}}</b><span class="pm-badge {{badge}}">{{tagihan.label}}</span></div>
+  <p class="text-ink-500">{{trip.nama}} · {{tglPendek trip.berangkat}}</p>
+  {{#unless tagihan.tanpa_harga}}<p class="text-ink-700">Dibayar Rp {{ribu tagihan.dibayar}} dari Rp {{ribu tagihan.total}}{{#if tagihan.sisa}} · sisa <b>Rp {{ribu tagihan.sisa}}</b>{{/if}}</p>{{/unless}}
+  {{#if kurang.length}}<p class="text-amber-700">Kurang: {{#each kurang}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>{{else}}<p class="text-emerald-700">Data & dokumen lengkap</p>{{/if}}
+  {{#if pmcUrl}}<a href="{{pmcUrl}}" target="_blank" rel="noopener" class="font-semibold text-gold-700">Buka di PMC</a>{{/if}}
+</div>
+{{/each}}

@@ -1,0 +1,8 @@
+node_modules
+.env
+public/stylesheets/tailwind.css
+storage/
+tmp_uploads/
+*.sql.gz
+*.orig
+*.rej

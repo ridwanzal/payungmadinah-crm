@@ -1,0 +1,27 @@
+<div class="mx-auto max-w-lg space-y-4">
+  <div class="pm-card p-4 sm:p-5 space-y-3">
+    <div class="flex items-center gap-2">
+      <i data-lucide="{{#if (eq d.keputusan 'bebas')}}unlock{{else}}shield-alert{{/if}}" class="h-5 w-5 {{#if (eq d.keputusan 'bebas')}}text-amber-600{{else}}text-rose-600{{/if}}"></i>
+      <h1 class="font-display text-base font-bold text-ink-900">Nomor ini sudah jadi lead</h1>
+    </div>
+    <p class="text-sm text-ink-700">
+      Lead <a href="/lead/{{lead.id}}" class="font-semibold text-gold-700">{{lead.kode}}</a> ({{#if lead.nama}}{{lead.nama}} · {{/if}}{{lead.telTampil}})
+      milik <b>{{d.owner}}</b>, aktivitas terakhir {{relatif d.terakhir}}.
+    </p>
+    {{#if (eq d.keputusan 'bebas')}}
+    <p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Lead ini <b>bebas</b> (lewat jendela kepemilikan). Anda boleh mengambil alih; perpindahan dicatat.</p>
+    <form method="post" action="/lead/duplikat"><button name="aksi" value="ambil" class="pm-btn pm-btn-gold w-full justify-center"><i data-lucide="hand" class="h-4 w-4"></i> Ambil alih</button></form>
+    {{else}}
+    <p class="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">Lead ini masih dilindungi pemiliknya, jadi lead baru tidak dibuat.</p>
+    <form method="post" action="/lead/duplikat"><button name="aksi" value="pembantu" class="pm-btn pm-btn-primary w-full justify-center"><i data-lucide="user-plus" class="h-4 w-4"></i> Catat sebagai pembantu</button></form>
+    <form method="post" action="/lead/duplikat" class="space-y-2" x-data="{ b: false }">
+      <button type="button" x-show="!b" @click="b = true" class="pm-btn pm-btn-outline w-full justify-center">Minta alih</button>
+      <div x-show="b" x-cloak class="space-y-2">
+        <input name="alasan" required maxlength="255" placeholder="Alasan, mis. pelanggan minta dilayani saya" class="pm-input">
+        <button name="aksi" value="minta_alih" class="pm-btn pm-btn-outline w-full justify-center">Kirim permintaan alih</button>
+      </div>
+    </form>
+    {{/if}}
+    <a href="/lead" class="block text-center text-xs text-ink-400 underline">Batal</a>
+  </div>
+</div>

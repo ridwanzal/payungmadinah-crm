@@ -1,0 +1,58 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="kanban" class="h-5 w-5 text-gold-600"></i> Pipeline</h1>
+    <p class="text-sm text-ink-500">{{#if bacaSaja}}Posisi lead seluruh tim per tahap.{{else}}Seret kartu ke tahap lain. Ditunda, Gagal, dan Terdaftar diatur dari halaman lead.{{/if}}</p>
+  </div>
+  {{#if pemimpin}}
+  <div class="inline-flex rounded-xl border border-ink-200 bg-white p-0.5 text-sm font-semibold">
+    <a href="/pipeline?tab=saya" class="rounded-lg px-4 py-1.5 {{#if (eq f.tab 'saya')}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}">Saya</a>
+    <a href="/pipeline?tab=tim" class="rounded-lg px-4 py-1.5 {{#if (eq f.tab 'tim')}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}">Tim</a>
+  </div>
+  {{/if}}
+</div>
+
+<script>
+  window.papan = function () {
+    return {
+      seret: null, galat: '',
+      async jatuhkan(stage, el) {
+        const kartu = this.seret; this.seret = null;
+        if (!kartu || kartu.dataset.stage === stage) return;
+        el.querySelector('[data-isi]').prepend(kartu);
+        const r = await fetch('/lead/' + kartu.dataset.id + '/tahap', { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams({ stage }) });
+        const j = await r.json().catch(() => ({}));
+        if (!j.success) { this.galat = j.message || 'Gagal memindahkan.'; setTimeout(() => location.reload(), 1500); return; }
+        kartu.dataset.stage = stage;
+      },
+    };
+  };
+</script>
+
+<div x-data="papan()" class="space-y-2">
+  <p x-show="galat" x-cloak x-text="galat" class="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"></p>
+  <div class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6">
+    {{#each kolom}}
+    <div class="flex w-64 shrink-0 flex-col rounded-2xl bg-ink-50/80 p-2" @dragover.prevent @drop.prevent="jatuhkan('{{kode}}', $el)">
+      <div class="mb-2 flex items-center gap-2 px-1">
+        <span class="pm-badge pm-badge-{{warna}}">{{label}}</span>
+        <span class="text-xs text-ink-500">{{jumlah}} · {{pax}} pax</span>
+      </div>
+      <div data-isi class="min-h-[60px] flex-1 space-y-2">
+        {{#each leads}}
+        <a href="/lead/{{id}}" draggable="{{#if @root.bacaSaja}}false{{else}}true{{/if}}" data-id="{{id}}" data-stage="{{stage_kode}}" @dragstart="seret = $el"
+           class="block rounded-xl border border-ink-100 bg-white p-2.5 shadow-sm hover:border-gold-300">
+          <p class="truncate text-sm font-semibold text-ink-900">{{#if nama}}{{nama}}{{else}}{{telTampil}}{{/if}}</p>
+          <p class="truncate text-xs text-ink-500">{{minatLabel}} · {{pax}} pax</p>
+          <div class="mt-1 flex items-center gap-1 text-[11px]">
+            {{#if suhu}}<span class="pm-badge pm-badge-{{warnaSuhu suhu}} capitalize">{{suhu}}</span>{{/if}}
+            {{#if terlambat}}<span class="pm-badge pm-badge-red">terlambat</span>{{/if}}
+            {{#unless tindak_lanjut_berikut_at}}<span class="pm-badge pm-badge-amber-outline">tanpa langkah</span>{{/unless}}
+            {{#unless milikSaya}}<span class="truncate text-ink-400">{{owner_nama}}</span>{{/unless}}
+          </div>
+        </a>
+        {{/each}}
+      </div>
+    </div>
+    {{/each}}
+  </div>
+</div>

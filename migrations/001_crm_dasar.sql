@@ -1,0 +1,29 @@
+-- 001: tabel dasar CRM (PRD 10 §3.1). Idempoten.
+CREATE TABLE IF NOT EXISTS crm_user (
+  id INT NOT NULL PRIMARY KEY COMMENT '= users.id PMC',
+  nama VARCHAR(128) NOT NULL,
+  email VARCHAR(128) NULL,
+  phone VARCHAR(16) NULL,
+  foto_url VARCHAR(255) NULL,
+  department_id INT NULL,
+  level_id INT NULL,
+  level_nama VARCHAR(128) NULL,
+  level_order INT NULL,
+  peran VARCHAR(16) NULL,
+  branch_id INT NULL,
+  branch_kota VARCHAR(64) NULL,
+  supervisor_id INT NULL,
+  sales_senior TINYINT(1) NOT NULL DEFAULT 0,
+  aktif TINYINT(1) NOT NULL DEFAULT 1,
+  acl JSON NULL,
+  synced_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_crm_user_branch (branch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS crm_setting (
+  kunci VARCHAR(64) NOT NULL PRIMARY KEY,
+  nilai TEXT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

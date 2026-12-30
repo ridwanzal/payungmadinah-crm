@@ -1,0 +1,32 @@
+{{!-- Satu baris tugas di Hari Ini (PRD 04 PIPE-20): WA · Log · Tunda. --}}
+<li class="px-4 py-2.5" x-data="{ tunda: false }">
+  <div class="flex items-center gap-3">
+    <a href="/lead/{{id}}" class="min-w-0 flex-1">
+      <p class="truncate text-sm font-semibold text-ink-900">
+        {{#if nama}}{{nama}}{{else}}{{kode}}{{/if}}
+        {{#if suhu}}<span class="pm-badge pm-badge-{{warnaSuhu suhu}} ml-1 capitalize">{{suhu}}</span>{{/if}}
+        {{#if tim}}<span class="text-xs font-normal text-ink-400">· {{owner_nama}}</span>{{/if}}
+      </p>
+      <p class="truncate text-xs text-ink-500">
+        <span class="font-medium {{#if lewat}}text-rose-600{{else}}text-ink-700{{/if}}">{{jenisLabel}}{{#if jam}} {{jam}}{{/if}}{{#if lewat}} · {{tglPendek tanggal}}{{/if}}</span>
+        {{#if judul}} · {{judul}}{{/if}} · {{stage_label}}{{#if minatLabel}} · {{minatLabel}}{{/if}} · {{pax}} pax
+      </p>
+      {{#if cuplikan}}<p class="truncate text-xs italic text-ink-400">“{{cuplikan}}”</p>{{/if}}
+    </a>
+    <div class="flex shrink-0 gap-1">
+      {{#if phone_e164}}<a href="/lead/{{id}}#wa" class="pm-btn pm-btn-emerald pm-btn-xs" title="WhatsApp"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">WA</span></a>{{/if}}
+      <a href="/lead/{{id}}#log" class="pm-btn pm-btn-outline pm-btn-xs" title="Catat aktivitas"><i data-lucide="pencil-line" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Log</span></a>
+      <button type="button" @click="tunda = !tunda" class="pm-btn pm-btn-ghost pm-btn-xs" title="Tunda"><i data-lucide="clock" class="h-3.5 w-3.5"></i></button>
+    </div>
+  </div>
+  <form x-show="tunda" x-cloak method="post" action="/lead/{{id}}/langkah" class="mt-2 flex flex-wrap items-center gap-1.5">
+    <input type="hidden" name="kembali" value="hariini">
+    <input type="hidden" name="alasan" value="tunda">
+    <input type="hidden" name="langkah_jenis" value="{{jenis}}">
+    <input type="hidden" name="langkah_judul" value="{{judul}}">
+    <button name="langkah_pilihan" value="nanti" class="pm-btn pm-btn-outline pm-btn-xs">+2 jam</button>
+    <button name="langkah_pilihan" value="besok" class="pm-btn pm-btn-outline pm-btn-xs">Besok</button>
+    <button name="langkah_pilihan" value="3hari" class="pm-btn pm-btn-outline pm-btn-xs">3 hari</button>
+    <button name="langkah_pilihan" value="minggu" class="pm-btn pm-btn-outline pm-btn-xs">Minggu depan</button>
+  </form>
+</li>

@@ -1,0 +1,35 @@
+<div class="grid min-h-screen place-items-center p-4">
+  <div class="pm-card p-4 sm:p-5 w-full max-w-sm">
+    <div class="text-center">
+      <img src="/images/launcher/cpm-logo.svg" class="mx-auto mb-3 h-16 w-16" alt="CPM">
+      <h1 class="font-display text-lg font-bold text-ink-900">CRM Payung Madinah</h1>
+      <p class="mt-1 text-sm text-ink-500">Masuk memakai akun PMC Anda.</p>
+    </div>
+    {{#if pesan}}
+    <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{pesan}}</div>
+    {{/if}}
+    {{#if keluar}}{{#unless pesan}}<p class="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-center text-sm text-emerald-800">Anda sudah keluar.</p>{{/unless}}{{/if}}
+    {{#if ssoUrl}}<a href="{{ssoUrl}}" class="pm-btn pm-btn-primary mt-5 w-full justify-center">Masuk dengan akun PMC</a>{{/if}}
+    {{#if formAktif}}
+    {{#if ssoUrl}}<details class="mt-4 text-sm"><summary class="cursor-pointer text-center text-xs text-ink-500">PMC tidak bisa dibuka? Masuk dengan kata sandi</summary>{{/if}}
+    <form method="post" action="/auth/masuk" class="mt-5 space-y-3" autocomplete="on">
+      <input type="hidden" name="next" value="{{next}}">
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold text-ink-600">Username, email, atau nomor HP</span>
+        <input name="credential" value="{{credential}}" required {{#unless ssoUrl}}autofocus{{/unless}} autocomplete="username"
+               class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200">
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold text-ink-600">Kata sandi</span>
+        <input type="password" name="password" required autocomplete="current-password"
+               class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200">
+      </label>
+      <button type="submit" class="pm-btn pm-btn-primary w-full justify-center">Masuk</button>
+    </form>
+    {{#if ssoUrl}}</details>{{/if}}
+    <p class="mt-4 text-center text-xs text-ink-400">Lupa kata sandi? Reset lewat <a href="{{pmcUrl}}" class="text-gold-700 underline">PMC</a>.</p>
+    {{else}}{{#unless ssoUrl}}
+    <p class="mt-4 text-center text-sm text-ink-500">Login belum dikonfigurasi. Hubungi IT.</p>{{/unless}}
+    {{/if}}
+  </div>
+</div>

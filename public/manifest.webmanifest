@@ -1,0 +1,20 @@
+{
+  "name": "CRM Payung Madinah",
+  "short_name": "CPM",
+  "description": "Workspace Admin Sales & CS Payung Madinah",
+  "lang": "id",
+  "start_url": "/?sumber=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#24272c",
+  "theme_color": "#24272c",
+  "icons": [
+    { "src": "/images/launcher/cpm-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/images/launcher/cpm-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/images/launcher/cpm-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Tambah lead", "url": "/lead/tambah", "icons": [{ "src": "/images/launcher/cpm-192.png", "sizes": "192x192" }] },
+    { "name": "Hari Ini", "url": "/", "icons": [{ "src": "/images/launcher/cpm-192.png", "sizes": "192x192" }] }
+  ]
+}

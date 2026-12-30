@@ -1,0 +1,148 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="users" class="h-5 w-5 text-gold-600"></i> Lead</h1>
+    <p class="text-sm text-ink-500">{{total}} lead{{#unless (atau papan f.stage f.khusus f.sifat f.q)}} aktif & ditunda{{/unless}}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="/lead/ekspor?{{qsEkspor}}" class="pm-btn pm-btn-outline pm-btn-sm"><i data-lucide="download" class="h-4 w-4"></i> Ekspor CSV</a>
+    {{#unless bacaSaja}}
+    <a href="/lead/tambah?preset=visitor" class="pm-btn pm-btn-outline pm-btn-sm"><i data-lucide="store" class="h-4 w-4"></i> Visitor</a>
+    <a href="/lead/tambah" class="pm-btn pm-btn-primary pm-btn-sm"><i data-lucide="plus" class="h-4 w-4"></i> Tambah</a>
+    {{/unless}}
+  </div>
+</div>
+
+<div class="flex flex-wrap items-center gap-2">
+{{#if pemimpin}}
+<div class="inline-flex rounded-xl border border-ink-200 bg-white p-0.5 text-sm font-semibold">
+  <a href="/lead?tab=saya" class="rounded-lg px-4 py-1.5 {{#if (eq f.tab 'saya')}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}">Saya</a>
+  <a href="/lead?tab=tim" class="rounded-lg px-4 py-1.5 {{#if (eq f.tab 'tim')}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}">Tim</a>
+</div>
+{{/if}}
+<div class="inline-flex rounded-xl border border-ink-200 bg-white p-0.5 text-sm font-semibold" role="group" aria-label="Tampilan">
+  <a href="/lead?{{qs}}&tampil=papan&ingat=1" {{#if papan}}aria-current="true"{{/if}} class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 {{#if papan}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}"><i data-lucide="layout-list" class="h-4 w-4"></i> Papan</a>
+  <a href="/lead?{{qs}}&tampil=tabel&ingat=1" {{#unless papan}}aria-current="true"{{/unless}} class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 {{#unless papan}}bg-gold-500 text-white{{else}}text-ink-500{{/unless}}"><i data-lucide="table" class="h-4 w-4"></i> Tabel</a>
+</div>
+</div>
+
+<form method="get" action="/lead" class="pm-card p-4 sm:p-5 space-y-3" x-data="{ lebih: {{#if (atau f.sumber f.kanal f.program f.owner f.minat f.dari f.sampai f.kota_start)}}true{{else}}false{{/if}} }">
+  <input type="hidden" name="tab" value="{{f.tab}}">
+  <input type="hidden" name="tampil" value="{{#if papan}}papan{{else}}tabel{{/if}}">
+  <div class="flex flex-wrap gap-2">
+    <div class="relative min-w-[200px] flex-1">
+      <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"></i>
+      <input name="q" value="{{f.q}}" placeholder="Cari nama, nomor WA (format apa pun), kode, @ig" class="pm-input !pl-9">
+    </div>
+    <select name="stage" class="pm-input !w-auto">
+      <option value="">Semua tahap</option>
+      {{#each stages}}<option value="{{kode}}" {{#if (eq kode ../f.stage)}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <select name="suhu" class="pm-input !w-auto">
+      <option value="">Semua suhu</option>
+      {{#each opsi.suhu}}<option value="{{this}}" {{#if (eq this ../f.suhu)}}selected{{/if}} class="capitalize">{{this}}</option>{{/each}}
+    </select>
+    <select name="khusus" class="pm-input !w-auto">
+      <option value="">{{#if papan}}Semua kelompok{{else}}Aktif & ditunda{{/if}}</option>
+      <option value="terlambat" {{#if (eq f.khusus 'terlambat')}}selected{{/if}}>Terlambat</option>
+      <option value="tanpa_langkah" {{#if (eq f.khusus 'tanpa_langkah')}}selected{{/if}}>Tanpa langkah berikut</option>
+      <option value="bebas" {{#if (eq f.khusus 'bebas')}}selected{{/if}}>Bebas (bisa diambil)</option>
+      <option value="semua" {{#if (eq f.khusus 'semua')}}selected{{/if}}>Semua (termasuk gagal & terdaftar)</option>
+    </select>
+    <button class="pm-btn pm-btn-primary pm-btn-sm">Terapkan</button>
+    <button type="button" @click="lebih = !lebih" class="pm-btn pm-btn-ghost pm-btn-sm"><i data-lucide="sliders-horizontal" class="h-4 w-4"></i> Filter</button>
+  </div>
+  <div x-show="lebih" x-cloak class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <select name="minat" class="pm-input pm-input-sm">
+      <option value="">Minat bulan: semua</option>
+      <option value="belum_tahu" {{#if (eq f.minat 'belum_tahu')}}selected{{/if}}>Belum tahu</option>
+      {{#each opsi.minat}}<option value="{{v}}" {{#if (eq v ../f.minat)}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <select name="sumber" class="pm-input pm-input-sm">
+      <option value="">Sumber: semua</option>
+      {{#each opsi.sumber}}<option value="{{key}}" {{#if (eq key ../f.sumber)}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <select name="kanal" class="pm-input pm-input-sm">
+      <option value="">Kanal: semua</option>
+      {{#each opsi.kanal}}<option value="{{key}}" {{#if (eq key ../f.kanal)}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <select name="program" class="pm-input pm-input-sm">
+      <option value="">Program: semua</option>
+      {{#each opsi.program}}<option value="{{key}}" {{#if (eq key ../f.program)}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <select name="kota_start" class="pm-input pm-input-sm">
+      <option value="">Kota start: semua</option>
+      {{#each opsi.kotaStart}}<option value="{{key}}" {{#if (eq key ../f.kota_start)}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    {{#if pemimpin}}
+    <select name="owner" class="pm-input pm-input-sm">
+      <option value="">Pemilik: semua</option>
+      {{#each pengguna}}<option value="{{id}}" {{#if (sama id ../f.owner)}}selected{{/if}}>{{nama}}</option>{{/each}}
+    </select>
+    {{/if}}
+    <label class="text-xs text-ink-500">Kontak pertama dari<input type="date" name="dari" value="{{f.dari}}" class="pm-input pm-input-sm"></label>
+    <label class="text-xs text-ink-500">sampai<input type="date" name="sampai" value="{{f.sampai}}" class="pm-input pm-input-sm"></label>
+    <select name="urut" class="pm-input pm-input-sm">
+      <option value="">Urut: terbaru</option>
+      <option value="lama" {{#if (eq f.urut 'lama')}}selected{{/if}}>Terlama</option>
+      <option value="tl" {{#if (eq f.urut 'tl')}}selected{{/if}}>Langkah berikut terdekat</option>
+      <option value="aktivitas" {{#if (eq f.urut 'aktivitas')}}selected{{/if}}>Aktivitas terakhir</option>
+    </select>
+  </div>
+</form>
+
+{{#if kelompok.length}}
+{{> lead/papan}}
+{{else}}
+<div class="pm-card !p-0 overflow-hidden">
+  {{#if rows.length}}
+  {{!-- HP: kartu --}}
+  <ul class="divide-y divide-ink-100 md:hidden">
+    {{#each rows}}{{> lead/kartu}}{{/each}}
+  </ul>
+  {{!-- Desktop: tabel (kolom mengikuti daftar prospek PMC, LEAD-52) --}}
+  <div class="hidden overflow-x-auto md:block">
+    <table class="w-full text-sm">
+      <thead class="bg-ink-50 text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
+        <tr>
+          <th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">Nama & WA</th><th class="px-3 py-2.5">Minat bulan</th>
+          <th class="px-3 py-2.5">Sumber / Kanal</th><th class="px-3 py-2.5">Suhu</th><th class="px-3 py-2.5">Kontak pertama</th>
+          <th class="px-3 py-2.5">Langkah berikut</th><th class="px-3 py-2.5">Berjalan</th><th class="px-3 py-2.5">Tahap</th><th class="px-3 py-2.5">Pemilik</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-ink-100">
+        {{#each rows}}
+        <tr class="hover:bg-gold-50/40">
+          <td class="px-3 py-2 text-xs text-ink-400">{{rowNum ../offset @index}}</td>
+          <td class="px-3 py-2">
+            <a href="/lead/{{id}}" class="font-semibold text-ink-900 hover:text-gold-700">{{#if nama}}{{nama}}{{else}}<span class="text-ink-400">(tanpa nama)</span>{{/if}}</a>
+            <div class="flex items-center gap-1.5 text-xs text-ink-500">
+              {{telTampil}}
+              {{#if wa}}<a href="https://wa.me/{{wa}}" target="_blank" rel="noopener" class="text-emerald-600" title="Buka WhatsApp"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i></a>{{/if}}
+              {{#if opt_out_at}}<span class="pm-badge pm-badge-red">opt-out</span>{{/if}}
+            </div>
+          </td>
+          <td class="px-3 py-2 text-xs">{{minatLabel}}<div class="text-ink-400">{{pax}} pax{{#if kota_start}} · {{kota_start}}{{/if}}</div></td>
+          <td class="px-3 py-2 text-xs">{{sumberLabel}}<div class="text-ink-400">{{kanalLabel}}{{#if kampanye}} · {{kampanye}}{{/if}}</div></td>
+          <td class="px-3 py-2">{{#if suhu}}<span class="pm-badge pm-badge-{{warnaSuhu suhu}} capitalize">{{suhu}}</span>{{else}}<span class="text-ink-300">–</span>{{/if}}</td>
+          <td class="px-3 py-2 text-xs text-ink-600">{{tglJam kontak_pertama_at}}</td>
+          <td class="px-3 py-2 text-xs">
+            {{#if tindak_lanjut_berikut_at}}<span class="{{#if terlambat}}font-semibold text-rose-600{{else}}text-ink-700{{/if}}">{{tglJam tindak_lanjut_berikut_at}}</span>{{#if terlambat}} <span class="pm-badge pm-badge-red">terlambat</span>{{/if}}
+            {{else}}{{#if (eq sifat 'buka')}}<span class="pm-badge pm-badge-amber-outline">belum ada</span>{{else}}<span class="text-ink-300">–</span>{{/if}}{{/if}}
+          </td>
+          <td class="px-3 py-2 text-xs text-ink-600">{{berjalan}} hr</td>
+          <td class="px-3 py-2"><span class="pm-badge pm-badge-{{stage_warna}}">{{stage_label}}</span>{{#if bebas}} <span class="pm-badge pm-badge-amber" title="Lewat jendela kepemilikan">bebas</span>{{/if}}</td>
+          <td class="px-3 py-2 text-xs text-ink-600">{{owner_nama}}{{#if branch_kota}}<div class="text-ink-400">{{branch_kota}}</div>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{> components/pagination pagination}}
+  {{else}}
+  <div class="px-4 py-10 text-center text-sm text-ink-400">
+    <i data-lucide="inbox" class="mx-auto mb-2 h-8 w-8 text-gold-300"></i>
+    Belum ada lead yang cocok. {{#unless bacaSaja}}<a href="/lead/tambah" class="font-semibold text-gold-700">Tambah lead</a>.{{/unless}}
+  </div>
+  {{/if}}
+</div>
+{{/if}}

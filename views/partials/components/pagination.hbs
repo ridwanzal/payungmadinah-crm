@@ -1,0 +1,36 @@
+{{!-- Server-side pagination control. Include with the pagination object as context:
+      {{> components/pagination pagination}} --}}
+{{#if total}}
+<div class="pm-pager flex flex-col items-center gap-3 border-t border-ink-100 px-4 py-3 sm:grid sm:grid-cols-3">
+  <p class="text-sm text-ink-400 sm:justify-self-start">
+    Menampilkan <span class="font-semibold text-ink-700">{{from}}</span>&ndash;<span class="font-semibold text-ink-700">{{to}}</span>
+    dari <span class="font-semibold text-ink-700">{{total}}</span> data
+  </p>
+  {{#if showing}}
+  <nav class="inline-flex items-center gap-1 sm:col-start-2 sm:justify-self-center" aria-label="Pagination">
+    <a href="{{firstUrl}}" aria-label="Halaman pertama"
+      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink-200 text-ink-500 transition-colors hover:bg-gold-50 hover:text-gold-700 {{#unless hasPrev}}pointer-events-none opacity-40{{/unless}}">
+      <i data-lucide="chevrons-left" class="h-4 w-4"></i>
+    </a>
+    <a href="{{prevUrl}}" aria-label="Sebelumnya"
+      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink-200 text-ink-500 transition-colors hover:bg-gold-50 hover:text-gold-700 {{#unless hasPrev}}pointer-events-none opacity-40{{/unless}}">
+      <i data-lucide="chevron-left" class="h-4 w-4"></i>
+    </a>
+    {{#each pages}}
+    <a href="{{url}}"
+      class="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition-colors {{#if active}}border-gold-500 bg-gold-500 text-white{{else}}border-ink-200 text-ink-600 hover:bg-gold-50 hover:text-gold-700{{/if}}">
+      {{num}}
+    </a>
+    {{/each}}
+    <a href="{{nextUrl}}" aria-label="Berikutnya"
+      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink-200 text-ink-500 transition-colors hover:bg-gold-50 hover:text-gold-700 {{#unless hasNext}}pointer-events-none opacity-40{{/unless}}">
+      <i data-lucide="chevron-right" class="h-4 w-4"></i>
+    </a>
+    <a href="{{lastUrl}}" aria-label="Halaman terakhir"
+      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink-200 text-ink-500 transition-colors hover:bg-gold-50 hover:text-gold-700 {{#unless hasNext}}pointer-events-none opacity-40{{/unless}}">
+      <i data-lucide="chevrons-right" class="h-4 w-4"></i>
+    </a>
+  </nav>
+  {{/if}}
+</div>
+{{/if}}

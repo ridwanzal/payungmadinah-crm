@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Penawaran Paket Umroh · Payung Madinah</title>
+  <meta property="og:title" content="Penawaran Paket Umroh · Payung Madinah">
+  <link rel="icon" href="/images/launcher/cpm-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/stylesheets/tailwind.css">
+</head>
+<body class="bg-gold-50/40 font-sans text-ink-700">
+<main class="mx-auto max-w-xl space-y-4 px-4 py-6">
+  <header class="text-center"><img src="/images/launcher/cpm-logo.svg" alt="" class="mx-auto h-14 w-14"><p class="mt-2 font-display text-base font-bold text-ink-900">Payung Madinah</p></header>
+  {{#if kosong}}
+  <div class="pm-card p-6 text-center"><h1 class="font-display text-lg font-bold text-ink-900">Penawaran tidak ditemukan</h1><p class="mt-1 text-sm">Tautan ini sudah tidak berlaku. Silakan hubungi admin yang mengirimkannya.</p></div>
+  {{else}}
+  <div>
+    <h1 class="font-display text-xl font-bold text-ink-900">Assalamualaikum, {{p.sapaan}}</h1>
+    <p class="mt-1 text-sm">Berikut penawaran paket umroh untuk {{p.pax_dewasa}} dewasa{{#if p.pax_anak}}, {{p.pax_anak}} anak{{/if}}{{#if p.pax_bayi}}, {{p.pax_bayi}} bayi{{/if}}.</p>
+  </div>
+  {{#if diganti}}
+  <p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Penawaran ini sudah diganti.{{#if baru}} <a href="{{baru}}" class="font-bold underline">Lihat penawaran terbaru</a>{{else}} Admin akan mengirimkan yang terbaru.{{/if}}</p>
+  {{else if lewat}}
+  <p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Masa berlaku penawaran ini sudah lewat. Hubungi admin untuk harga terbaru.</p>
+  {{else if p.harga_berubah}}
+  <p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Harga atau ketersediaan paket ini baru berubah. Hubungi admin untuk memastikan.</p>
+  {{else}}
+  <p class="text-sm">Berlaku sampai <b>{{tglPendek p.berlaku_sampai}}</b>, selama kursi masih tersedia.</p>
+  {{/if}}
+  {{#each p.opsi}}
+  <section class="pm-card space-y-3 p-4 sm:p-5">
+    <div><h2 class="font-display text-lg font-bold text-ink-900">{{trip.nama}}</h2>
+      <p class="text-sm text-ink-500">{{tglPendek trip.berangkat}}{{#if trip.pulang}} – {{tglPendek trip.pulang}}{{/if}}{{#if trip.durasi}} · {{trip.durasi}} hari{{/if}}{{#if trip.maskapai}} · {{trip.maskapai}}{{/if}}</p></div>
+    <div class="rounded-xl bg-gold-50 px-3 py-2">
+      <p class="text-xs text-ink-500">Paket {{tierLabel}}, kamar <span class="capitalize">{{kamar}}</span></p>
+      <p class="font-display text-xl font-bold text-gold-800">Rp {{ribu total}}</p>
+      <p class="text-xs text-ink-500">Rp {{ribu harga}} per orang{{#if hargaBayi}}, bayi Rp {{ribu hargaBayi}}{{/if}}{{#if bayiMenyusul}}. Harga bayi dikonfirmasi admin, belum termasuk total{{/if}}</p>
+    </div>
+    {{#if (atau trip.hotel.makkah.length trip.hotel.madinah.length)}}
+    <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      {{#if trip.hotel.makkah.length}}<dt class="text-ink-400">Makkah</dt><dd>{{#each trip.hotel.makkah}}{{nama}}{{#if bintang}} ({{bintang}} bintang){{/if}}{{#unless @last}}, {{/unless}}{{/each}}</dd>{{/if}}
+      {{#if trip.hotel.madinah.length}}<dt class="text-ink-400">Madinah</dt><dd>{{#each trip.hotel.madinah}}{{nama}}{{#if bintang}} ({{bintang}} bintang){{/if}}{{#unless @last}}, {{/unless}}{{/each}}</dd>{{/if}}
+    </dl>
+    {{/if}}
+    {{#if trip.itinerary.length}}
+    <details class="text-sm"><summary class="cursor-pointer font-semibold text-gold-800">Rencana perjalanan {{trip.itinerary.length}} hari</summary>
+      <ol class="mt-2 space-y-1">{{#each trip.itinerary}}<li><b>Hari {{hari}}</b> {{judul}}{{#if lokasi}} <span class="text-ink-400">· {{lokasi}}</span>{{/if}}</li>{{/each}}</ol></details>
+    {{/if}}
+  </section>
+  {{/each}}
+  {{#if p.syarat.length}}
+  <section class="text-sm"><h2 class="font-display font-bold text-ink-900">Ketentuan</h2><ul class="mt-1 list-disc space-y-1 pl-5">{{#each p.syarat}}<li>{{this}}</li>{{/each}}</ul></section>
+  {{/if}}
+  <div class="space-y-2 print:hidden">
+    {{#if wa}}<a href="https://wa.me/{{wa}}" class="pm-btn pm-btn-emerald w-full justify-center">Tanya Admin {{p.owner_nama}}</a>{{/if}}
+    <button type="button" onclick="document.querySelectorAll('details').forEach((d) => { d.open = true; }); window.print()" class="pm-btn pm-btn-outline w-full justify-center">Simpan sebagai PDF</button>
+  </div>
+  {{/if}}
+</main>
+</body>
+</html>

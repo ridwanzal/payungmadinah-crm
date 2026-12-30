@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#24272c">
+  <title>{{#if title}}{{title}} · {{/if}}CPM · CRM Payung Madinah</title>
+  <link rel="icon" href="/images/launcher/cpm-logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/images/launcher/cpm-apple-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CPM">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="/stylesheets/tailwind.css">
+  <script defer src="/assets/vendor/alpine/alpine.min.js"></script>
+</head>
+<body class="{{#if user}}has-bottomnav{{/if}}">
+  {{#if user}}
+  <div class="min-h-screen bg-gold-50/40 font-sans text-ink-700">
+    {{> tw/sidebar }}
+    <div class="lg:pl-64">
+      {{> tw/topbar }}
+      <main class="pm-ctmain space-y-5 p-4 sm:p-6">
+        {{#if flash}}
+        <div x-data="{ ada: true }" x-show="ada" role="status"
+          class="flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm {{#if (eq flash.jenis 'galat')}}border-rose-200 bg-rose-50 text-rose-700{{else if (eq flash.jenis 'info')}}border-sky-200 bg-sky-50 text-sky-800{{else}}border-emerald-200 bg-emerald-50 text-emerald-800{{/if}}">
+          <i data-lucide="{{#if (eq flash.jenis 'galat')}}alert-circle{{else if (eq flash.jenis 'info')}}info{{else}}check-circle-2{{/if}}" class="mt-0.5 h-4 w-4 shrink-0"></i>
+          <span class="flex-1">{{flash.teks}}</span>
+          <button type="button" @click="ada = false" class="opacity-60 hover:opacity-100" aria-label="Tutup"><i data-lucide="x" class="h-4 w-4"></i></button>
+        </div>
+        {{/if}}
+        {{{body}}}
+      </main>
+    </div>
+  </div>
+  {{> tw/bottomnav }}
+  {{#unless bacaSaja}}
+  {{!-- Tambah Cepat: tombol + mengambang (desktop) dan tombol N (PRD 03 LEAD-01). --}}
+  <a href="/lead/tambah" title="Tambah lead (N)" class="fixed bottom-6 right-6 z-30 hidden h-14 w-14 place-items-center rounded-full bg-gold-500 text-white shadow-lg hover:bg-gold-600 lg:grid" aria-label="Tambah lead"><i data-lucide="plus" class="h-6 w-6"></i></a>
+  <script>
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'n' && e.key !== 'N') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      location.href = '/lead/tambah';
+    });
+  </script>
+  {{/unless}}
+  {{else}}
+  <div class="min-h-screen bg-gold-50/40 font-sans text-ink-700">{{{body}}}</div>
+  {{/if}}
+  {{!-- Di akhir body: 400 KB ikon tidak menahan tampilan pertama. --}}
+  <script src="/assets/vendor/lucide/lucide.min.js"></script>
+  <script>window.lucide && lucide.createIcons();</script>
+  <script>
+    // PWA: pasang service worker (aset statis saja; halaman selalu dari jaringan).
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="file-text" class="h-5 w-5 text-gold-600"></i> Penawaran</h1>
+    <p class="text-sm text-ink-500">Harga selalu dari PMC. Buat penawaran dari halaman lead.</p>
+  </div>
+  {{#if pemimpin}}
+  <div class="inline-flex rounded-xl border border-ink-200 bg-white p-0.5 text-sm font-semibold">
+    <a href="?tab=saya" class="rounded-lg px-3 py-1.5 {{#if (eq tab 'saya')}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}">Saya</a>
+    <a href="?tab=tim" class="rounded-lg px-3 py-1.5 {{#if (eq tab 'tim')}}bg-gold-500 text-white{{else}}text-ink-500{{/if}}">Tim</a>
+  </div>
+  {{/if}}
+</div>
+<div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+  <a href="?tab={{tab}}" class="rounded-full border px-3 py-1 {{#unless status}}border-gold-500 bg-gold-50 text-gold-800{{else}}border-ink-200 text-ink-500{{/unless}}">Semua</a>
+  {{#each pilihan}}<a href="?tab={{../tab}}&status={{key}}" class="rounded-full border px-3 py-1 {{#if (eq key ../status)}}border-gold-500 bg-gold-50 text-gold-800{{else}}border-ink-200 text-ink-500{{/if}}">{{label}} {{n}}</a>{{/each}}
+</div>
+<ul class="pm-card !p-0 divide-y divide-ink-100">
+  {{#each baris}}
+  <li><a href="/penawaran/{{id}}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-gold-50/40">
+    <div class="min-w-[12rem] flex-1"><p class="font-semibold text-ink-900">{{#if lead_nama}}{{lead_nama}}{{else}}{{lead_kode}}{{/if}} <span class="text-xs font-normal text-ink-400">v{{versi}}</span></p>
+      <p class="text-xs text-ink-500">{{#each opsi}}{{trip.nama}}{{#unless @last}} · {{/unless}}{{/each}}</p></div>
+    <div class="text-xs text-ink-500">{{#if jumlah_lihat}}Dilihat {{jumlah_lihat}}× · {{relatif dilihat_terakhir_at}}{{else}}Berlaku s.d. {{tglPendek berlaku_sampai}}{{/if}}{{#if (eq ../tab 'tim')}}<br>{{owner_nama}}{{/if}}</div>
+    <div class="text-right"><p class="font-semibold text-gold-700">{{#if (gt opsi.length 1)}}mulai {{/if}}Rp {{ribu mulai}}</p>
+      {{#if harga_berubah}}<span class="pm-badge pm-badge-red">Harga berubah</span>{{/if}} <span class="pm-badge {{status_.badge}}">{{status_.label}}</span></div>
+  </a></li>
+  {{else}}
+  <li class="px-4 py-8 text-center text-sm text-ink-500">Belum ada penawaran{{#if status}} dengan status ini{{/if}}. Buka lead, lalu pilih Buat penawaran.</li>
+  {{/each}}
+</ul>

@@ -1,0 +1,90 @@
+<div class="flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <h1 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900"><i data-lucide="plane" class="h-5 w-5 text-gold-600"></i> {{t.nama}}</h1>
+    <p class="text-sm text-ink-500">{{#if t.program}}{{t.program}} · {{/if}}{{t.hari_label}}{{#if t.grup}} · Grup {{t.grup}}{{/if}}{{#if t.kode}} · <span class="font-mono">{{t.kode}}</span>{{/if}}</p>
+    <div class="mt-2 flex flex-wrap gap-1.5"><span class="pm-badge {{t.statusBadge}}">{{t.status_trip.label}}</span><span class="pm-badge {{#if t.status_tiket.ok}}pm-badge-green{{else}}pm-badge-amber{{/if}}">Tiket {{t.status_tiket.label}}</span><span class="pm-badge {{t.keadaanBadge}}">{{t.kursi.keadaan.label}}</span></div>
+  </div>
+  <a href="/paket" class="pm-btn pm-btn-outline pm-btn-sm">Semua paket</a>
+</div>
+
+{{#if t.atensi}}<p class="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">Keberangkatan sudah dekat, tetapi data ini belum lengkap di PMC: {{t.kurang}}.</p>{{/if}}
+
+<div class="grid gap-4 lg:grid-cols-2">
+  <section class="pm-card p-4 sm:p-5">
+    <h2 class="font-display text-sm font-bold text-ink-900">Kursi</h2>
+    <p class="mt-2 text-2xl font-bold text-ink-900">Sisa {{t.kursi.sisa}} <span class="text-sm font-medium text-ink-500">dari {{t.kursi.kapasitas}} kursi</span></p>
+    <div class="mt-2 h-2 overflow-hidden rounded-full bg-ink-100"><div class="h-full {{t.bar}}" style="width: {{t.kursi.persen}}%"></div></div>
+    <dl class="mt-3 grid grid-cols-2 gap-y-1.5 text-sm">
+      <dt class="text-ink-500">Terisi</dt><dd class="text-right font-semibold">{{t.kursi.terisi}} ({{t.kursi.persen}}%)</dd>
+      <dt class="text-ink-500">Jamaah ACC</dt><dd class="text-right">{{t.kursi.jamaah}}</dd>
+      <dt class="text-ink-500">Tour Leader{{#if t.kursi.tl_nama}} ({{t.kursi.tl_nama}}){{/if}}</dt><dd class="text-right">{{t.kursi.tl}}</dd>
+      <dt class="text-ink-500">Menunggu ACC (belum mengurangi kursi)</dt><dd class="text-right text-amber-700">{{t.kursi.menunggu}}</dd>
+      {{#if t.kursi.lebih}}<dt class="text-rose-700">Lebih dari kapasitas</dt><dd class="text-right text-rose-700">{{t.kursi.lebih}}</dd>{{/if}}
+      <dt class="text-ink-500">Nominal closing ACC</dt><dd class="text-right">{{#if t.nominal_closing}}Rp {{jt t.nominal_closing}}{{else}}–{{/if}}</dd>
+    </dl>
+  </section>
+
+  <section class="pm-card p-4 sm:p-5">
+    <h2 class="font-display text-sm font-bold text-ink-900">Harga paket</h2>
+    {{#if t.harga.length}}
+    <ul class="mt-2 divide-y divide-ink-100 text-sm">{{#each t.harga}}<li class="flex justify-between gap-3 py-1.5"><span>{{tier}}</span><b class="text-gold-700">{{label}}</b></li>{{/each}}</ul>
+    {{else}}<p class="mt-2 text-sm text-ink-500">Harga belum diisi di PMC.</p>{{/if}}
+  </section>
+
+  <section class="pm-card p-4 sm:p-5">
+    <h2 class="font-display text-sm font-bold text-ink-900">Perjalanan</h2>
+    <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+      <dt class="text-ink-500">Berangkat</dt><dd class="text-right">{{tglPendek t.berangkat}}</dd>
+      <dt class="text-ink-500">Pulang</dt><dd class="text-right">{{tglPendek t.pulang}}</dd>
+      <dt class="text-ink-500">Durasi</dt><dd class="text-right">{{#if t.durasi}}{{t.durasi}} hari{{else}}–{{/if}}</dd>
+      <dt class="text-ink-500">Tujuan</dt><dd class="text-right">{{#if t.destinasi}}{{t.destinasi}}{{else}}–{{/if}}</dd>
+      <dt class="text-ink-500">Start dari</dt><dd class="text-right">{{#if t.kota_start}}{{t.kota_start.label}}{{else}}–{{/if}}</dd>
+      <dt class="text-ink-500">Maskapai</dt><dd class="text-right">{{#if t.maskapai}}{{t.maskapai}}{{else}}–{{/if}}</dd>
+      <dt class="text-ink-500">Rute</dt><dd class="text-right">{{#if t.rute_lengkap}}{{t.rute_lengkap}}{{else}}–{{/if}}</dd>
+      {{#if t.batas_tiket}}<dt class="text-ink-500">Batas issue tiket</dt><dd class="text-right">{{tglPendek t.batas_tiket.tanggal}} ({{t.batas_tiket.teks}})</dd>{{/if}}
+      <dt class="text-ink-500">Itinerary singkat</dt><dd class="text-right">{{t.itinerary.singkat.label}}{{#if t.itinerary.singkat.pdf}} · <a href="{{pmcAsal}}/occupancy-trip/{{t.id}}/itinerary-pdf/singkat" target="_blank" rel="noopener" class="font-semibold text-sky-700">Unduh PDF</a>{{/if}}</dd>
+      <dt class="text-ink-500">Itinerary detail</dt><dd class="text-right">{{t.itinerary.detail.label}}{{#if t.itinerary.detail.pdf}} · <a href="{{pmcAsal}}/occupancy-trip/{{t.id}}/itinerary-pdf/lengkap" target="_blank" rel="noopener" class="font-semibold text-sky-700">Unduh PDF</a>{{/if}}</dd>
+    </dl>
+  </section>
+
+  <section class="pm-card p-4 sm:p-5">
+    <h2 class="font-display text-sm font-bold text-ink-900">Penerbangan & PNR</h2>
+    {{#if t.pnr}}
+    <p class="mt-2 text-sm">PNR <b class="font-mono">{{#if t.pnr.kode}}{{t.pnr.kode}}{{else}}–{{/if}}</b> · {{t.pnr.pax}} pax{{#if t.pnr.program}} · {{t.pnr.program}}{{/if}}{{#if t.pnr.maskapai}} · {{t.pnr.maskapai}}{{/if}}</p>
+    <ul class="mt-2 divide-y divide-ink-100 text-sm">
+      {{#each t.pnr.arah}}
+      <li class="py-2"><p class="font-semibold">{{label}} <span class="font-normal text-ink-500">{{tanggal}}{{#if flight}} · {{flight}}{{/if}}</span></p>
+        <p class="text-ink-700">{{berangkat}} {{dari}} → {{tiba}}{{#if plusHari}} (+{{plusHari}}){{/if}}{{#if tibaTanggal}} ({{tibaTanggal}}){{/if}} {{ke}}{{#if transit}} · via {{transit}}{{/if}}</p></li>
+      {{else}}<li class="py-2 text-ink-500">Jadwal penerbangan belum diisi.</li>{{/each}}
+    </ul>
+    {{#if t.pnr.gds.length}}<details class="mt-1 text-xs"><summary class="cursor-pointer font-semibold text-gold-700">Lihat PNR asli</summary><pre class="mt-1 overflow-x-auto rounded-lg bg-ink-50 p-2 font-mono">{{#each t.pnr.gds}}{{this}}
+{{/each}}</pre></details>{{/if}}
+    {{else}}<p class="mt-2 text-sm text-ink-500">Belum ada booking maskapai untuk trip ini.</p>{{/if}}
+  </section>
+
+  <section class="pm-card p-4 sm:p-5">
+    <h2 class="font-display text-sm font-bold text-ink-900">Closing per sales</h2>
+    {{#if t.sales.length}}
+    <table class="mt-2 w-full text-sm"><thead class="text-xs text-ink-500"><tr><th class="py-1 text-left">Sales</th><th class="py-1 text-right">Jamaah ACC</th><th class="py-1 text-right">Menunggu</th><th class="py-1 text-right">Closing</th></tr></thead>
+      <tbody class="divide-y divide-ink-100">{{#each t.sales}}<tr><td class="py-1.5">{{nama}}</td><td class="py-1.5 text-right font-semibold">{{acc}}</td><td class="py-1.5 text-right">{{menunggu}}</td><td class="py-1.5 text-right">{{closing}}</td></tr>{{/each}}</tbody></table>
+    {{else}}<p class="mt-2 text-sm text-ink-500">Belum ada closing.</p>{{/if}}
+  </section>
+
+  <section class="pm-card p-4 sm:p-5">
+    <h2 class="font-display text-sm font-bold text-ink-900">Prospek di PMC ({{t.prospek.total}})</h2>
+    <dl class="mt-2 grid grid-cols-2 gap-y-1.5 text-sm">
+      <dt class="text-ink-500">Lead visitor</dt><dd class="text-right">{{t.prospek.lead}}</dd>
+      <dt class="text-ink-500">Proses</dt><dd class="text-right">{{t.prospek.proses}}{{#if t.prospek.panas}} ({{t.prospek.panas}} panas){{/if}}</dd>
+      <dt class="text-ink-500">Closing</dt><dd class="text-right">{{t.prospek.closing}}</dd>
+      <dt class="text-ink-500">Gagal</dt><dd class="text-right">{{t.prospek.gagal}}</dd>
+      <dt class="text-ink-500">Konversi</dt><dd class="text-right">{{#if (eq t.prospek.konversi null)}}–{{else}}{{t.prospek.konversi}}%{{/if}}</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="pm-card !p-0">
+  <h2 class="border-b border-ink-100 px-4 py-3 font-display text-sm font-bold text-ink-900">Jamaah{{#if jamaah}} ({{jamaah.length}}){{/if}}</h2>
+  {{#if jamaah}}
+  <ul class="divide-y divide-ink-100 text-sm">{{#each jamaah}}<li class="flex items-center justify-between gap-3 px-4 py-2"><div><p class="font-medium">{{nama}}</p><p class="text-xs text-ink-500">{{#if sales}}{{sales}}{{else}}Tanpa sales{{/if}}</p></div><span class="pm-badge {{badge}}">{{label}}</span></li>{{else}}<li class="px-4 py-4 text-center text-ink-500">Belum ada jamaah terdaftar.</li>{{/each}}</ul>
+  {{else}}<p class="px-4 py-4 text-center text-sm text-ink-500">Daftar jamaah tidak bisa dimuat untuk akun ini.</p>{{/if}}
+</section>
