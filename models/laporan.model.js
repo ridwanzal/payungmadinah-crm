@@ -63,22 +63,22 @@ exports.harian = async (ownerId, tgl) => {
 exports.sasaran = async (ownerIds, dari, sampai) => {
   const w = ownerIds ? ' AND l.owner_id IN (?)' : '';
   const p = ownerIds ? [ownerIds] : [];
-  const [[buka]] = await promisePool.query(
+  const wt = ownerIds ? ' AND t.owner_id IN (?)' : '';
+  const [[[buka]], [[tugas]], [respon]] = await Promise.all([promisePool.query(
     `SELECT COUNT(*) AS total,
             SUM(NOT EXISTS (SELECT 1 FROM crm_task t WHERE t.lead_id = l.id AND t.status = 'terbuka' AND t.utama = 1)) AS tanpa
        FROM crm_lead l JOIN crm_stage s ON s.id = l.stage_id
-      WHERE l.deleted_at IS NULL AND s.sifat = 'buka' AND s.kode <> 'baru' ${w}`, p);
-  const wt = ownerIds ? ' AND t.owner_id IN (?)' : '';
-  const [[tugas]] = await promisePool.query(
+      WHERE l.deleted_at IS NULL AND s.sifat = 'buka' AND s.kode <> 'baru' ${w}`, p),
+  promisePool.query(
     `SELECT COUNT(*) AS jatuh,
             SUM(t.status = 'selesai' AND DATE(t.selesai_at) <= DATE(t.jatuh_tempo_at)) AS tepat
        FROM crm_task t WHERE t.jatuh_tempo_at BETWEEN ? AND LEAST(?, NOW()) AND t.status <> 'dibatalkan' ${wt}`,
-    [dari + ' 00:00:00', sampai + ' 23:59:59', ...p]);
-  const [respon] = await promisePool.query(
+    [dari + ' 00:00:00', sampai + ' 23:59:59', ...p]),
+  promisePool.query(
     `SELECT IF(l.respon_pertama_at >= l.kontak_pertama_at, TIMESTAMPDIFF(MINUTE, l.kontak_pertama_at, l.respon_pertama_at), NULL) AS menit,
             DATE(l.respon_pertama_at) = DATE(l.kontak_pertama_at) AS hari_sama
        FROM crm_lead l WHERE l.deleted_at IS NULL AND l.kontak_pertama_at BETWEEN ? AND ? ${w}`,
-    [dari + ' 00:00:00', sampai + ' 23:59:59', ...p]);
+    [dari + ' 00:00:00', sampai + ' 23:59:59', ...p])]);
   return {
     buka: Number(buka.total) || 0,
     tanpa: Number(buka.tanpa) || 0,

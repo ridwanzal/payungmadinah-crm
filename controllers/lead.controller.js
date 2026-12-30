@@ -95,9 +95,11 @@ exports.daftar = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const offset = (page - 1) * limit;
     const stages = await Lead.stages();
-    const { total, rows = [], kelompok } = papan ? await dataPapan(user, f, stages) : await Lead.daftar(user, f, { limit, offset });
+    const [{ total, rows = [], kelompok }, pengguna, cabang] = await Promise.all([
+      papan ? dataPapan(user, f, stages) : Lead.daftar(user, f, { limit, offset }),
+      Lingkup.pemimpin(user) ? Lead.penggunaSales(user) : [], Analisa.cabang(),
+    ]);
     rows.forEach((r) => { r._jendela = f.jendelaHari; });
-    const [pengguna, cabang] = await Promise.all([Lingkup.pemimpin(user) ? Lead.penggunaSales(user) : [], Analisa.cabang()]);
     const query = Object.fromEntries(Object.entries(f).filter(([k]) => k !== 'jendelaHari'));
     const qs = new URLSearchParams(query).toString();
     res.render('pages/lead/daftar', {
@@ -248,6 +250,8 @@ exports.detail = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+// Kartu per kolom, dari aktivitas terbaru. Ratusan kartu sekaligus membuat gulir & seret tersendat.
+const KARTU_KOLOM = 50;
 exports.pipeline = async (req, res, next) => {
   try {
     const user = req.session.user;
@@ -260,7 +264,12 @@ exports.pipeline = async (req, res, next) => {
       ...s,
       leads: rows.filter((r) => r.stage_id === s.id).map((r) => hiasBaris(r, user)),
     }));
-    kolom.forEach((k) => { k.jumlah = k.leads.length; k.pax = k.leads.reduce((a, r) => a + r.pax, 0); });
+    kolom.forEach((k) => {
+      k.jumlah = k.leads.length;
+      k.pax = k.leads.reduce((a, r) => a + r.pax, 0);
+      k.terpotong = k.jumlah > KARTU_KOLOM;
+      k.leads = k.leads.slice(0, KARTU_KOLOM);
+    });
     res.render('pages/pipeline', {
       title: 'Pipeline',
       kolom,

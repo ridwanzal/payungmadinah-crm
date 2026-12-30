@@ -1,6 +1,7 @@
 'use strict';
 
 // Klien API integrasi PMC (PRD 02 §4). Kunci dibuat di repo PMC: npm run crm:kunci.
+const simpanan = require('../utils/simpanan');
 const BATAS_MS = 8000;
 
 function aktif(env = process.env) {
@@ -42,24 +43,18 @@ async function statusPengguna(id) {
 }
 
 // I-13, disimpan 5 menit per pelaku (Papan Tim memuat ulang tiap 60 dtk).
-const cache = new Map();
-async function kinerjaTim(aktorId) {
-  const c = cache.get(aktorId);
-  if (c && c.sampai > Date.now()) return c.data;
-  const data = await ambil('/sales/team-performance', aktorId);
-  cache.set(aktorId, { data, sampai: Date.now() + 5 * 60000 });
-  return data;
-}
+const kinerjaTim = simpanan((aktorId) => ambil('/sales/team-performance', aktorId), 5 * 60000);
 
 // Occupancy Trip, disimpan 2 menit bersama (isinya sama untuk semua pemakai). PMC tak
 // terjangkau → data terakhir tetap dipakai, ditandai `basi`.
 const paketCache = {};
+const muatPaket = simpanan((k) => ambil(`/trips/occupancy?lingkup=${k}`), 0);
 async function paket(semua) {
   const k = semua ? 'semua' : 'mendatang';
   const c = paketCache[k];
   if (c && Date.now() - c.at < 2 * 60000) return { ...c, basi: false };
   try {
-    paketCache[k] = { data: await ambil(`/trips/occupancy?lingkup=${k}`), at: Date.now() };
+    paketCache[k] = { data: await muatPaket(k), at: Date.now() };
     return { ...paketCache[k], basi: false };
   } catch (e) {
     if (!c) throw e;
@@ -81,11 +76,7 @@ async function closing(id) {
 const closings = (q) => ambil(`/closings?${new URLSearchParams(q)}`);
 
 // Trip layak jual + harga publish, 5 menit. Tanpa cadangan basi: penawaran tak boleh memakai harga lama.
-let jual = null;
-async function tripJual() {
-  if (!jual || Date.now() - jual.at > 5 * 60000) jual = { data: await ambil('/trips/jual'), at: Date.now() };
-  return jual.data;
-}
+const tripJual = simpanan(() => ambil('/trips/jual'), 5 * 60000);
 const tripJualSatu = (id) => ambil(`/trips/${Number(id)}/jual`);
 
 const pendaftaran = (aktorId, q = {}) => ambil(`/registrations?${new URLSearchParams(q)}`, aktorId);

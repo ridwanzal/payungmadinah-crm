@@ -2,6 +2,7 @@
 
 // Agregat laporan (PRD 08). Matriks minat memakai angka NASIONAL (lingkup tidak membatasi agregat).
 const { promisePool } = require('../config/db');
+const simpanan = require('../utils/simpanan');
 const { klausaTim } = require('../config/logincontoh');
 
 function filterDasar(f) {
@@ -18,8 +19,8 @@ function filterDasar(f) {
   return { where: where.join(' AND '), params };
 }
 
-/** Matriks Analisa Minat Bulan per periode (YYYY-MM). */
-exports.minatBulan = async (periodeList, f) => {
+async function muatMinat(kunci) {
+  const [periodeList, f] = JSON.parse(kunci);
   const { where, params } = filterDasar(f);
   const kueriMatriks = promisePool.query(
     `SELECT m.periode,
@@ -46,7 +47,10 @@ exports.minatBulan = async (periodeList, f) => {
       WHERE ${where} AND s.sifat = 'buka' AND l.minat_belum_tahu = 1`, params);
   const [[rows], [[bt]]] = await Promise.all([kueriMatriks, kueriBelumTahu]);
   return { rows, belumTahu: bt };
-};
+}
+const minatBersama = simpanan(muatMinat, 0);
+/** Matriks Analisa Minat Bulan per periode (YYYY-MM). Angkanya nasional, jadi pembaca bersamaan berbagi satu kueri. */
+exports.minatBulan = (periodeList, f) => minatBersama(JSON.stringify([periodeList, f]));
 
 /** Metrik aktivitas per pemilik dalam rentang tanggal. */
 exports.kinerja = async (dari, sampai, ownerFilter) => {
@@ -87,17 +91,16 @@ exports.respon = async (dari, sampai, ownerFilter) => {
 /** Funnel kohort: lead yang kontak pertamanya dalam rentang, posisi stage tertinggi yang pernah/ sedang dicapai. */
 exports.funnel = async (dari, sampai, ownerFilter) => {
   const wOwner = ownerFilter ? ' AND l.owner_id IN (?)' : '';
-  const [rows] = await promisePool.query(
+  const [[rows], [[acc]]] = await Promise.all([promisePool.query(
     `SELECT s.kode, s.label, s.sifat, s.urutan, COUNT(l.id) AS n
        FROM crm_stage s
        LEFT JOIN crm_lead l ON l.stage_id = s.id AND l.deleted_at IS NULL AND l.kontak_pertama_at BETWEEN ? AND ? ${wOwner}
       GROUP BY s.id ORDER BY s.urutan`,
     [dari, sampai, ...(ownerFilter ? [ownerFilter] : [])]
-  );
-  const [[acc]] = await promisePool.query(
+  ), promisePool.query(
     `SELECT COUNT(*) n FROM crm_lead l WHERE l.deleted_at IS NULL AND l.pmc_status = 'acc' AND l.kontak_pertama_at BETWEEN ? AND ? ${wOwner}`,
     [dari, sampai, ...(ownerFilter ? [ownerFilter] : [])]
-  );
+  )]);
   return { rows, acc: acc.n };
 };
 
@@ -123,10 +126,9 @@ exports.sumberKanal = async (dari, sampai, ownerFilter) => {
   return rows;
 };
 
-exports.cabang = async () => {
-  const [rows] = await promisePool.query('SELECT DISTINCT branch_id AS id, branch_kota AS kota FROM crm_user WHERE branch_id IS NOT NULL ORDER BY branch_kota');
-  return rows;
-};
+// Pilihan saringan cabang; berubah hanya saat sinkron pengguna, cukup 60 detik.
+exports.cabang = simpanan(async () =>
+  (await promisePool.query('SELECT DISTINCT branch_id AS id, branch_kota AS kota FROM crm_user WHERE branch_id IS NOT NULL ORDER BY branch_kota'))[0], 60000);
 
 /** Cabang tiap pengguna, termasuk yang sudah nonaktif: Map(id → { id, kota }). */
 exports.cabangPengguna = async () => {

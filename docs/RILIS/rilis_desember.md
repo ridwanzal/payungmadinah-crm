@@ -5,6 +5,9 @@ Changelog 30/12/2026
 - **Pemberitahuan lewat email.** Anda menerima email saat ada lead yang dialihkan ke Anda, ada permintaan alih lead beserta putusannya, atau closing Anda ditolak di PMC. Manager dan CSO bisa mengatur jenis email yang dikirim di Pengaturan, tab Email.
 - **Menu Jamaah Saya menjadi Jamaah Tim untuk SPV, Manager, CSO, dan CEO.** Ada ringkasan jamaah, yang belum lunas, data kurang, dan sisa tagihan per cabang dan per sales. Daftarnya bisa disaring menurut cabang dan sales, dan semua jamaah bisa dibuka per halaman.
 - **Tombol Buka PMC kini membuka tab baru**, sehingga halaman CRM tetap terbuka.
+- **CRM lebih cepat dibuka saat dipakai bersamaan**, terutama halaman Lead, Pipeline, dan Papan Tim.
+- **Pipeline menampilkan 50 lead terbaru per tahap** supaya kartu lancar digeser. Tombol di bawah kolom membuka semua lead pada tahap itu.
+- **Papan Tim menampilkan 100 lead yang paling lama terlambat.** Jumlah di judul tetap jumlah seluruhnya, dan sisanya bisa dibuka lewat tautan di bawah daftar.
 
 Changelog 29/12/2026
 

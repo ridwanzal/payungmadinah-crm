@@ -15,7 +15,7 @@ function tabBawaan(u) { return u && (u.peran === 'ceo' || u.peran === 'cso') ? '
 /** Klausa SQL lingkup untuk alias lead `l`. tab: saya | tim | semua. */
 function klausa(u, tab) {
   if (!u) return { sql: '0', params: [] };
-  const saya = { sql: '(l.owner_id = ? OR EXISTS (SELECT 1 FROM crm_lead_helper h WHERE h.lead_id = l.id AND h.user_id = ?))', params: [u.id, u.id] };
+  const saya = { sql: '(l.owner_id = ? OR EXISTS (SELECT 1 FROM crm_lead_helper h WHERE h.lead_id = l.id AND h.user_id = ?))', params: [u.id, u.id], milik: u.id };
   if (tab === 'saya' || !pemimpin(u)) return u.peran === 'viewer' ? { sql: '0', params: [] } : saya;
   if (u.peran === 'spv') {
     return u.branch_id ? { sql: '(l.branch_id = ? OR l.owner_id = ?)', params: [u.branch_id, u.id] } : saya;

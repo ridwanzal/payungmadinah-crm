@@ -80,14 +80,15 @@ exports.kinerja = async (req, res, next) => {
     const pemimpin = Lingkup.pemimpin(user) || user.peran === 'viewer';
     const ids = pemimpin ? await Analisa.idTim(user) : [user.id];
     const owner = Lingkup.lihatSemua(user) || user.peran === 'viewer' ? null : ids;
-    const [rows, respon, funnel, alasan, sk] = await Promise.all([
+    const [rows, respon, funnel, alasan, sk, sasaranMentah] = await Promise.all([
       Analisa.kinerja(dari + ' 00:00:00', sampai + ' 23:59:59', ids),
       Analisa.respon(dari + ' 00:00:00', sampai + ' 23:59:59', ids),
       Analisa.funnel(dari + ' 00:00:00', sampai + ' 23:59:59', owner),
       Analisa.alasanGagal(dari + ' 00:00:00', sampai + ' 23:59:59', owner),
       Analisa.sumberKanal(dari + ' 00:00:00', sampai + ' 23:59:59', owner),
+      Laporan.sasaran(owner, dari, sampai),
     ]);
-    const sasaran = Sasaran.indikator(await Laporan.sasaran(owner, dari, sampai));
+    const sasaran = Sasaran.indikator(sasaranMentah);
     const per = {};
     respon.forEach((r) => { (per[r.owner_id] = per[r.owner_id] || []).push(Number(r.menit)); });
     const baris = rows.map((r) => ({
@@ -154,7 +155,9 @@ exports.tim = async (req, res, next) => {
       sengketa,
       kin, ringkas, pmc,
       sinkronAt: await CrmUser.sinkronTerakhir(),
-      tanpa, terbengkalai, basi,
+      tanpa, basi,
+      // Dua daftar lain sudah dibatasi 100 di kueri; ribuan baris di sini membuat gulir tersendat.
+      terbengkalai: terbengkalai.slice(0, 100), jumlahTerbengkalai: terbengkalai.length, sisaTerbengkalai: Math.max(0, terbengkalai.length - 100),
       pengguna: pengguna.filter((p) => ids.includes(p.id)),
       jendela,
     });

@@ -3,6 +3,7 @@
 // Semua SQL lead, kontak, minat, anggota, pembantu, log pemilik (PRD 10 §3.2).
 const { promisePool } = require('../config/db');
 const Lingkup = require('../config/lingkup');
+const simpanan = require('../utils/simpanan');
 
 const KOLOM_DAFTAR = `
   l.id, l.kode, l.tipe, l.owner_id, l.branch_id, l.stage_id, l.suhu, l.program, l.sumber, l.kanal, l.kampanye,
@@ -14,39 +15,32 @@ const KOLOM_DAFTAR = `
   u.nama AS owner_nama, u.aktif AS owner_aktif, u.branch_kota,
   (SELECT GROUP_CONCAT(m.periode ORDER BY m.periode) FROM crm_lead_minat_bulan m WHERE m.lead_id = l.id) AS minat`;
 
-const FROM_DAFTAR = `
-  FROM crm_lead l
+const GABUNG_DAFTAR = `
   JOIN crm_kontak k ON k.id = l.kontak_id
   JOIN crm_stage s ON s.id = l.stage_id
   LEFT JOIN crm_user u ON u.id = l.owner_id`;
 
 // ---------------------------------------------------------------- master
-exports.stages = async () => {
-  const [rows] = await promisePool.query('SELECT * FROM crm_stage WHERE aktif = 1 ORDER BY urutan');
-  return rows;
-};
-exports.stageByKode = async (kode) => {
-  const [[r]] = await promisePool.query('SELECT * FROM crm_stage WHERE kode = ? LIMIT 1', [kode]);
-  return r || null;
-};
-exports.stageById = async (id) => {
-  const [[r]] = await promisePool.query('SELECT * FROM crm_stage WHERE id = ? LIMIT 1', [id]);
-  return r || null;
-};
-exports.alasanGagal = async () => {
-  const [rows] = await promisePool.query('SELECT * FROM crm_alasan_gagal WHERE aktif = 1 ORDER BY urutan');
-  return rows;
-};
-exports.alasanById = async (id) => {
-  const [[r]] = await promisePool.query('SELECT * FROM crm_alasan_gagal WHERE id = ? LIMIT 1', [id]);
-  return r || null;
-};
+// Tahap, alasan, dan aturan dibaca hampir setiap halaman tetapi jarang berubah: disimpan 60 detik.
+const salin = (rows) => rows.map((r) => ({ ...r }));
+const semuaTahap = simpanan(async () => (await promisePool.query('SELECT * FROM crm_stage ORDER BY urutan'))[0], 60000);
+const semuaAlasan = simpanan(async () => (await promisePool.query('SELECT * FROM crm_alasan_gagal ORDER BY urutan'))[0], 60000);
+const semuaSetting = simpanan(async () => new Map((await promisePool.query('SELECT kunci, nilai FROM crm_setting'))[0].map((r) => [r.kunci, r.nilai])), 60000);
+const satu = (rows, uji) => { const r = rows.find(uji); return r ? { ...r } : null; };
+
+exports.stages = async () => salin((await semuaTahap()).filter((s) => s.aktif));
+exports.stageByKode = async (kode) => satu(await semuaTahap(), (s) => s.kode === kode);
+exports.stageById = async (id) => satu(await semuaTahap(), (s) => s.id === Number(id));
+exports.alasanGagal = async () => salin((await semuaAlasan()).filter((a) => a.aktif));
+exports.alasanById = async (id) => satu(await semuaAlasan(), (a) => a.id === Number(id));
 exports.setting = async (kunci, bawaan) => {
-  const [[r]] = await promisePool.query('SELECT nilai FROM crm_setting WHERE kunci = ?', [kunci]);
-  return r && r.nilai !== null ? r.nilai : bawaan;
+  const v = (await semuaSetting()).get(kunci);
+  return v !== undefined && v !== null ? v : bawaan;
 };
-exports.simpanSetting = (kunci, nilai) =>
-  promisePool.query('INSERT INTO crm_setting (kunci, nilai) VALUES (?, ?) ON DUPLICATE KEY UPDATE nilai = VALUES(nilai)', [kunci, String(nilai)]);
+exports.simpanSetting = async (kunci, nilai) => {
+  await promisePool.query('INSERT INTO crm_setting (kunci, nilai) VALUES (?, ?) ON DUPLICATE KEY UPDATE nilai = VALUES(nilai)', [kunci, String(nilai)]);
+  semuaSetting.lupa();
+};
 exports.kampanyeAktif = async () => {
   const [rows] = await promisePool.query('SELECT * FROM crm_kampanye WHERE aktif = 1 ORDER BY kode');
   return rows;
@@ -170,11 +164,16 @@ exports.buat = async (data, user) => {
 };
 
 // ---------------------------------------------------------------- daftar
-function filterSql(user, f) {
+/** Saringan daftar. `dari` = sumber baris + gabungan seperlunya; paramsnya mendahului params `where`. */
+function filterSql(user, f, tahap) {
   const lk = Lingkup.klausa(user, f.tab);
+  const idTahap = (uji) => { const ids = tahap.filter(uji).map((s) => s.id); return ids.length ? ids : [0]; };
+  const sifat = (...x) => idTahap((s) => x.includes(s.sifat));
+  let k = false; let u = false;
   const where = ['l.deleted_at IS NULL', lk.sql];
   const params = [...lk.params];
   if (f.q) {
+    k = true;
     const q = String(f.q).trim();
     const digit = q.replace(/\D/g, '');
     const ors = ['k.nama LIKE ?', 'l.kode LIKE ?', 'k.ig_handle LIKE ?'];
@@ -185,8 +184,8 @@ function filterSql(user, f) {
     }
     where.push('(' + ors.join(' OR ') + ')');
   }
-  if (f.stage) { where.push('s.kode = ?'); params.push(f.stage); }
-  if (f.sifat) { where.push('s.sifat = ?'); params.push(f.sifat); }
+  if (f.stage) { where.push('l.stage_id IN (?)'); params.push(idTahap((s) => s.kode === f.stage)); }
+  if (f.sifat) { where.push('l.stage_id IN (?)'); params.push(sifat(f.sifat)); }
   if (f.suhu) { where.push('l.suhu = ?'); params.push(f.suhu); }
   if (f.sumber) { where.push('l.sumber = ?'); params.push(f.sumber); }
   if (f.kanal) { where.push('l.kanal = ?'); params.push(f.kanal); }
@@ -201,55 +200,75 @@ function filterSql(user, f) {
   if (f.dari) { where.push('l.kontak_pertama_at >= ?'); params.push(f.dari + ' 00:00:00'); }
   if (f.sampai) { where.push('l.kontak_pertama_at <= ?'); params.push(f.sampai + ' 23:59:59'); }
   if (f.khusus === 'tanpa_langkah') {
-    where.push("s.sifat = 'buka' AND NOT EXISTS (SELECT 1 FROM crm_task t WHERE t.lead_id = l.id AND t.status = 'terbuka' AND t.utama = 1)");
+    where.push("l.stage_id IN (?) AND NOT EXISTS (SELECT 1 FROM crm_task t WHERE t.lead_id = l.id AND t.status = 'terbuka' AND t.utama = 1)");
+    params.push(sifat('buka'));
   } else if (f.khusus === 'terlambat') {
-    where.push("s.sifat = 'buka' AND EXISTS (SELECT 1 FROM crm_task t WHERE t.lead_id = l.id AND t.status = 'terbuka' AND t.utama = 1 AND t.jatuh_tempo_at < NOW())");
+    where.push("l.stage_id IN (?) AND EXISTS (SELECT 1 FROM crm_task t WHERE t.lead_id = l.id AND t.status = 'terbuka' AND t.utama = 1 AND t.jatuh_tempo_at < NOW())");
+    params.push(sifat('buka'));
   } else if (f.khusus === 'bebas') {
-    where.push("s.sifat = 'buka' AND (l.aktivitas_terakhir_at < NOW() - INTERVAL ? DAY OR u.aktif = 0)");
-    params.push(Number(f.jendelaHari) || 14);
+    u = true;
+    where.push('l.stage_id IN (?) AND (l.aktivitas_terakhir_at < NOW() - INTERVAL ? DAY OR u.aktif = 0)');
+    params.push(sifat('buka'), Number(f.jendelaHari) || 14);
   } else if (f.khusus === 'terbuka' || (!f.stage && !f.sifat && !f.q && f.khusus !== 'semua')) {
-    where.push("s.sifat IN ('buka','tunda')");
+    where.push('l.stage_id IN (?)'); params.push(sifat('buka', 'tunda'));
   }
-  return { where: where.join(' AND '), params };
+  // "Pemilik ATAU pembantu" tidak bisa memakai indeks; mulai dari lead miliknya, bukan dari seluruh lead.
+  const dari = (lk.milik
+    ? `FROM (SELECT id FROM crm_lead WHERE owner_id = ? UNION SELECT lead_id FROM crm_lead_helper WHERE user_id = ?) milik
+       STRAIGHT_JOIN crm_lead l ON l.id = milik.id` : 'FROM crm_lead l')
+    + (k ? ' JOIN crm_kontak k ON k.id = l.kontak_id' : '') + (u ? ' LEFT JOIN crm_user u ON u.id = l.owner_id' : '');
+  return { dari, where: where.join(' AND '), params: [...(lk.milik ? [lk.milik, lk.milik] : []), ...params] };
 }
 
-exports.daftar = async (user, f, { limit, offset }) => {
-  const { where, params } = filterSql(user, f);
-  const [[{ total }]] = await promisePool.query(`SELECT COUNT(*) total ${FROM_DAFTAR} WHERE ${where}`, params);
-  const urut = {
-    lama: 'l.kontak_pertama_at ASC',
-    tl: 'l.tindak_lanjut_berikut_at IS NULL, l.tindak_lanjut_berikut_at ASC',
-    aktivitas: 'l.aktivitas_terakhir_at DESC',
-  }[f.urut] || 'l.kontak_pertama_at DESC';
+/** Pilih id-nya dulu (ringan), baru gabungkan kontak, pemilik, dan minat untuk baris yang tampil saja. */
+async function ambilBaris(saring, urut, limit, offset, tambahan = '') {
   const [rows] = await promisePool.query(
-    `SELECT ${KOLOM_DAFTAR} ${FROM_DAFTAR} WHERE ${where} ORDER BY ${urut}, l.id DESC LIMIT ? OFFSET ?`,
-    [...params, limit, offset]
-  );
+    `SELECT ${KOLOM_DAFTAR}${tambahan}
+       FROM (SELECT l.id ${saring.dari} WHERE ${saring.where} ORDER BY ${urut}, l.id DESC LIMIT ? OFFSET ?) pilih
+       JOIN crm_lead l ON l.id = pilih.id ${GABUNG_DAFTAR} ORDER BY ${urut}, l.id DESC`,
+    [...saring.params, limit, offset]);
+  return rows;
+}
+
+const URUT = {
+  lama: 'l.kontak_pertama_at ASC',
+  tl: 'l.tindak_lanjut_berikut_at IS NULL, l.tindak_lanjut_berikut_at ASC',
+  aktivitas: 'l.aktivitas_terakhir_at DESC',
+};
+const URUT_BAWAAN = 'l.kontak_pertama_at DESC';
+const urutan = (f) => (Object.hasOwn(URUT, f.urut || '') ? URUT[f.urut] : URUT_BAWAAN);
+
+exports.daftar = async (user, f, { limit, offset }) => {
+  const saring = filterSql(user, f, await semuaTahap());
+  const [[[{ total }]], rows] = await Promise.all([
+    promisePool.query(`SELECT COUNT(*) total ${saring.dari} WHERE ${saring.where}`, saring.params),
+    ambilBaris(saring, urutan(f), limit, offset),
+  ]);
   return { total, rows };
 };
 
 /** Papan berkelompok: jumlah per tahap dari SELURUH lead yang cocok, baris hanya `limit` pertama per sifat. */
 exports.papanKelompok = async (user, f, daftarSifat, limit) => {
+  const tahap = await semuaTahap();
   const ff = { ...f, khusus: f.khusus || 'semua' };
-  const { where, params } = filterSql(user, ff);
-  const [[perTahap], ...isi] = await Promise.all([
+  const { dari, where, params } = filterSql(user, ff, tahap);
+  const [[hitung], ...isi] = await Promise.all([
     promisePool.query(
-      `SELECT s.id AS stage_id, s.sifat, COUNT(*) AS jumlah, SUM(l.pax_dewasa + l.pax_anak + l.pax_bayi) AS pax,
-              SUM(s.sifat = 'buka' AND l.tindak_lanjut_berikut_at < NOW()) AS terlambat
-       ${FROM_DAFTAR} WHERE ${where} GROUP BY s.id, s.sifat`, params),
-    ...daftarSifat.map((sifat) => exports.daftar(user, { ...ff, sifat }, { limit, offset: 0 })),
+      `SELECT l.stage_id, COUNT(*) AS jumlah, SUM(l.pax_dewasa + l.pax_anak + l.pax_bayi) AS pax,
+              SUM(l.tindak_lanjut_berikut_at < NOW()) AS terlambat
+       ${dari} WHERE ${where} GROUP BY l.stage_id`, params),
+    ...daftarSifat.map((sifat) => ambilBaris(filterSql(user, { ...ff, sifat }, tahap), urutan(f), limit, 0)),
   ]);
-  return { perTahap, baris: Object.fromEntries(daftarSifat.map((s, i) => [s, isi[i].rows])) };
+  const sifatTahap = new Map(tahap.map((s) => [s.id, s.sifat]));
+  const perTahap = hitung.map((r) => {
+    const sifat = sifatTahap.get(r.stage_id);
+    return { ...r, sifat, terlambat: sifat === 'buka' ? r.terlambat : 0 };
+  });
+  return { perTahap, baris: Object.fromEntries(daftarSifat.map((s, i) => [s, isi[i]])) };
 };
 
-exports.semuaUntukEkspor = async (user, f) => {
-  const { where, params } = filterSql(user, f);
-  const [rows] = await promisePool.query(
-    `SELECT ${KOLOM_DAFTAR}, l.budget_min, l.budget_max, l.catatan ${FROM_DAFTAR} WHERE ${where} ORDER BY l.kontak_pertama_at DESC LIMIT 20000`,
-    params
-  );
-  return rows;
-};
+exports.semuaUntukEkspor = async (user, f) =>
+  ambilBaris(filterSql(user, f, await semuaTahap()), URUT_BAWAAN, 20000, 0, ', l.budget_min, l.budget_max, l.catatan');
 
 // ---------------------------------------------------------------- detail
 exports.detail = async (id) => {
@@ -372,10 +391,5 @@ exports.audit = (req, aksi, objek, objekId, detail) =>
   ]).catch((e) => console.error('[audit]', e.message));
 
 // ---------------------------------------------------------------- papan (kanban)
-exports.papan = async (user, f) => {
-  const ff = { ...f, sifat: 'buka' };
-  const { where, params } = filterSql(user, ff);
-  const [rows] = await promisePool.query(
-    `SELECT ${KOLOM_DAFTAR} ${FROM_DAFTAR} WHERE ${where} ORDER BY l.aktivitas_terakhir_at DESC LIMIT 600`, params);
-  return rows;
-};
+exports.papan = async (user, f) =>
+  ambilBaris(filterSql(user, { ...f, sifat: 'buka' }, await semuaTahap()), URUT.aktivitas, 600, 0);

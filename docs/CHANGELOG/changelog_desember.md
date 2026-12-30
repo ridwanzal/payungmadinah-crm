@@ -159,3 +159,15 @@ Changelog 21/12/2026 9:00PM
 - Pengaturan → Email: saklar per kategori, status antrean, kirim ulang, email uji.
 - `.env`: `MAIL_*` (lihat `.env.example`). Kosong = email mati tanpa mengganggu fitur lain; di luar produksi wajib `MAIL_ALLOWLIST`.
 - Dependensi baru: `nodemailer`. Templat & pemeriksa alamat disalin dari PMC.
+
+## 30 Desember 2026 — Performa 20 pengguna bersamaan
+
+- Daftar, papan, pipeline, dan ekspor lead: lingkup "saya" dimulai dari lead milik pengguna (`Lingkup.klausa().milik`), bukan
+  memindai seluruh lead; id dipilih dulu, baru digabungkan untuk baris yang tampil. Papan tidak lagi menghitung total yang dibuang.
+- `utils/simpanan.js`: simpanan memori pendek (satu proses). Tahap, alasan gagal, aturan, dan cabang 60 detik; aturan langsung
+  segar setelah disimpan. Perubahan `crm_stage`/`crm_alasan_gagal` langsung di DB terlihat paling lama 60 detik kemudian.
+  Matriks minat dan API PMC (paket, trip jual, kinerja tim): permintaan bersamaan berbagi satu pemuatan.
+- Sesi tidak ditulis ulang tiap permintaan (`disableTouch`); batas 12 jam tetap. Kueri kinerja & sasaran berjalan paralel.
+- Pipeline memuat 50 kartu per kolom, Papan Tim 100 baris terlambat; keduanya bertautan ke daftar lengkap. Titik "Langsung" tidak lagi beranimasi.
+- Terukur pada 12.000 lead uji, 20 pengguna tanpa jeda: median 92 → 30 ms, p95 287 → 75 ms, 165 → 450 permintaan/detik.
+- Tanpa migrasi dan tanpa variabel `.env` baru.

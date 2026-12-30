@@ -6,7 +6,7 @@
   {{#if pmc.galat}}<p class="text-xs text-amber-700">Data closing PMC belum bisa dimuat. Angka lead di bawah tetap terbaru.</p>{{/if}}
 </div>
 <div x-data="papanLangsung()" x-init="mulai()" class="-mt-3 flex items-center gap-2 text-xs text-ink-500">
-  <span class="relative flex h-2 w-2"><span x-show="aktif" class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex h-2 w-2 rounded-full" :class="aktif ? 'bg-emerald-500' : 'bg-ink-300'"></span></span>
+  <span class="h-2 w-2 rounded-full" :class="aktif ? 'bg-emerald-500 ring-2 ring-emerald-200' : 'bg-ink-300'"></span>
   <span x-text="aktif ? 'Langsung · diperbarui ' + jam + ' (tiap 60 dtk)' : 'Pembaruan otomatis dijeda'"></span>
   <button type="button" class="font-semibold text-gold-700" @click="aktif = !aktif; simpan()" x-text="aktif ? 'Jeda' : 'Lanjutkan'"></button>
 </div>
@@ -83,10 +83,11 @@
 
 <div class="grid gap-4 lg:grid-cols-3">
   <section class="pm-card !p-0">
-    <h2 class="border-b border-ink-100 px-4 py-3 font-display text-sm font-bold text-rose-700">Terlambat &gt; 2 hari ({{terbengkalai.length}})</h2>
+    <h2 class="border-b border-ink-100 px-4 py-3 font-display text-sm font-bold text-rose-700">Terlambat &gt; 2 hari ({{jumlahTerbengkalai}})</h2>
     <ul class="divide-y divide-ink-100 text-sm">
       {{#each terbengkalai}}<li class="px-4 py-2"><a href="/lead/{{id}}" class="font-semibold hover:text-gold-700">{{#if nama}}{{nama}}{{else}}{{kode}}{{/if}}</a><div class="text-xs text-ink-500">{{owner_nama}} · jatuh tempo {{tglPendek jatuh_tempo_at}}</div></li>
       {{else}}<li class="px-4 py-4 text-center text-xs text-ink-400">Tidak ada.</li>{{/each}}
+      {{#if sisaTerbengkalai}}<li class="px-4 py-2"><a href="/lead?tab=tim&tampil=tabel&khusus=terlambat&urut=tl" class="text-xs font-semibold text-gold-700">{{sisaTerbengkalai}} lainnya: lihat semua lead terlambat</a></li>{{/if}}
     </ul>
   </section>
   <section class="pm-card !p-0">

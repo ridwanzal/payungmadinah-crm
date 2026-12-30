@@ -55,7 +55,8 @@ app.use(express.static(path.join(__dirname, 'public'), {
   },
 }));
 
-const sessionStore = new MySQLStore({ createDatabaseTable: true, clearExpired: true }, pool.promise());
+// Batas sesi absolut 12 jam (rolling: false), jadi masa berlakunya tak perlu ditulis ulang tiap permintaan.
+const sessionStore = new MySQLStore({ createDatabaseTable: true, clearExpired: true, disableTouch: true }, pool.promise());
 app.use(
   session({
     name: 'crm.sid',
