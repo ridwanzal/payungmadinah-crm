@@ -42,7 +42,7 @@ const penggunaDari = (c) => ({
 });
 
 const PESAN = {
-  bukan_sales: 'Akun Anda belum punya akses ke CRM (khusus tim Sales).',
+  bukan_sales: 'Akun Anda belum punya akses ke CRM (khusus tim Sales dan pimpinan).',
   impersonation: 'CRM tidak bisa dibuka saat memakai "Lihat sebagai" di PMC.',
   nonaktif: 'Akun PMC Anda nonaktif. Hubungi HR/IT.',
 };

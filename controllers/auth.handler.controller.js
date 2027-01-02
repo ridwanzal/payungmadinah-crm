@@ -6,9 +6,10 @@
 const bcrypt = require('bcrypt');
 const dbpmc = require('../config/dbpmc');
 const Laju = require('../config/loginlaju');
-const { peranDari, beranda } = require('../config/peran');
+const { beranda } = require('../config/peran');
 const PmcAkun = require('../models/pmcakun.model');
 const CrmUser = require('../models/crmuser.model');
+const AksesKhusus = require('../models/akseskhusus.model');
 const StatusAkun = require('../models/statusakun.model');
 const Contoh = require('../config/logincontoh');
 
@@ -86,8 +87,8 @@ exports.masuk = async (req, res) => {
     if (Number(u.status) !== 1 || Number(u.is_resigning) === 1) {
       return gagal('Akun PMC Anda nonaktif. Hubungi HR/IT.');
     }
-    const peran = peranDari(u);
-    if (!peran) return gagal('Akun Anda tidak punya akses CRM (khusus tim Sales).');
+    const peran = await AksesKhusus.peranLogin(u);
+    if (!peran) return gagal('Akun Anda tidak punya akses CRM (khusus tim Sales dan pimpinan).');
 
     await CrmUser.bersihkanGagal(identitas);
     await CrmUser.simpanDariPmc(u, peran);

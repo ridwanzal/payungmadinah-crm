@@ -171,3 +171,17 @@ Changelog 21/12/2026 9:00PM
 - Pipeline memuat 50 kartu per kolom, Papan Tim 100 baris terlambat; keduanya bertautan ke daftar lengkap. Titik "Langsung" tidak lagi beranimasi.
 - Terukur pada 12.000 lead uji, 20 pengguna tanpa jeda: median 92 → 30 ms, p95 287 → 75 ms, 165 → 450 permintaan/detik.
 - Tanpa migrasi dan tanpa variabel `.env` baru.
+
+## 31 Desember 2026 — Akses admin khusus per akun
+
+- `npm run akses:admin -- <email>` (pemeriksaan), `--jalan` untuk memberi peran admin CRM ke satu akun PMC di luar tim Sales, `--cabut` untuk mencabut.
+  Akun dan sandi tetap dari PMC; tidak ada data PMC yang diubah. Berlaku untuk login akun PMC dan SSO, selama PMC mengizinkan akunnya.
+- Migrasi `008_crm_akses_khusus.sql`.
+
+## 31 Desember 2026 — C-Level, Manager, dan SPV luar Sales bisa masuk (baca saja)
+
+- Peran baru dari jabatan PMC (`config/peran.js`): `pantau` (C-Level & Manager di luar Sales, `level_order` 1–3) melihat semua cabang;
+  `pantau_wil` (SPV di luar Sales, `level_order` 4) hanya cabangnya. Keduanya baca saja seperti CEO dan mendarat di Papan Tim.
+- Tim Sales tidak berubah: CSO & Manager semua cabang, SPV/Branch Manager cabangnya, tetap bisa mengubah.
+- Akun dan sandi tetap dari PMC. Tanpa migrasi dan tanpa variabel `.env` baru.
+- Belum mencakup sisi PMC: `/registrations` & `/sales/team-performance` (Jamaah Tim, kolom closing) dan izin SSO (`config/ssocrm.js`) masih khusus Sales & CEO.

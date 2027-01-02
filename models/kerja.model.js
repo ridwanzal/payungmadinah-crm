@@ -24,6 +24,38 @@ exports.tutupLangkahUtama = async (leadId, status) => {
   await promisePool.query('UPDATE crm_lead SET tindak_lanjut_berikut_at = NULL WHERE id = ?', [leadId]);
 };
 
+/**
+ * Pengingat dari sistem: tidak menggantikan rencana admin. Bila lead sudah punya langkah utama, pengingat
+ * menjadi tugas tambahan (utama = 0, PIPE-11); bila belum, ia menjadi langkah utamanya.
+ */
+exports.ingatkan = async (leadId, ownerId, langkah, oleh) => {
+  if (!(await exports.langkahUtama(leadId))) return exports.setLangkah(leadId, ownerId, langkah, oleh);
+  const [r] = await promisePool.query(
+    `INSERT INTO crm_task (lead_id, owner_id, jenis, judul, jatuh_tempo_at, hanya_tanggal, utama, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
+    [leadId, ownerId, langkah.jenis, langkah.judul || null, langkah.at, langkah.hanyaTanggal ? 1 : 0, oleh]);
+  return r.insertId;
+};
+
+exports.tutupPengingat = (leadId, status = 'selesai') => promisePool.query(
+  "UPDATE crm_task SET status = ?, selesai_at = IF(? = 'selesai', NOW(), NULL) WHERE lead_id = ? AND status = 'terbuka' AND utama = 0", [status, status, leadId]);
+
+/** Tunda satu pengingat tanpa menyentuh langkah utama. false = bukan pengingat terbuka lead ini. */
+exports.tundaPengingat = async (taskId, leadId, { at, hanyaTanggal }, oleh) => {
+  const [[t]] = await promisePool.query("SELECT * FROM crm_task WHERE id = ? AND lead_id = ? AND status = 'terbuka' AND utama = 0", [taskId, leadId]);
+  if (!t) return false;
+  await promisePool.query("UPDATE crm_task SET status = 'dibatalkan' WHERE id = ?", [t.id]);
+  await promisePool.query(
+    `INSERT INTO crm_task (lead_id, owner_id, jenis, judul, jatuh_tempo_at, hanya_tanggal, utama, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?)`, [leadId, t.owner_id, t.jenis, t.judul, at, hanyaTanggal ? 1 : 0, oleh]);
+  return true;
+};
+
+exports.pengingat = async (leadId) => {
+  const [rows] = await promisePool.query("SELECT * FROM crm_task WHERE lead_id = ? AND status = 'terbuka' AND utama = 0 ORDER BY jatuh_tempo_at", [leadId]);
+  return rows;
+};
+
 exports.langkahUtama = async (leadId) => {
   const [[r]] = await promisePool.query(
     "SELECT * FROM crm_task WHERE lead_id = ? AND status = 'terbuka' AND utama = 1 ORDER BY id DESC LIMIT 1", [leadId]);

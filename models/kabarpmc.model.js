@@ -63,10 +63,11 @@ async function terapkanKeLead(lead, c, lewat, oleh) {
   }
   await Lead.ubah(lead.id, isi);
   await promisePool.query('UPDATE crm_handover SET selesai_at = NOW() WHERE lead_id = ? AND selesai_at IS NULL', [lead.id]);
+  await Kerja.tutupPengingat(lead.id);
   await Kerja.sistem(lead.id, aksi === 'menang'
     ? `Terdaftar di PMC: closing ${c.kode} · ${LABEL[c.status]} (dikenali dari ${lewat})`
     : `Status PMC closing ${c.kode}: ${LABEL[c.status]}`, oleh);
-  if (aksi === 'menang' && lewat === 'nomor telepon' && c.marketing_id && c.marketing_id !== Number(lead.owner_id)) {
+  if (K.perluSengketa(lead, c, lewat)) {
     const pemohon = await Lead.userById(c.marketing_id);
     if (!pemohon) return aksi;
     const alasan = `Closing ${c.kode} dicatat di PMC atas nama sales lain`;
@@ -120,12 +121,26 @@ exports.terima = async ({ event_id: id, peristiwa, data }) => {
   }
 };
 
-/** Kode closing yang diketik admin: diperiksa ke PMC lalu ditautkan. null = tak ada di PMC. */
+/** Lead lain yang sudah memakai closing ini. */
+exports.pemakaiClosing = async (leadId, { id = null, kode }) => {
+  const [[r]] = await promisePool.query(
+    `SELECT l.kode, l.owner_id FROM crm_lead l JOIN crm_stage s ON s.id = l.stage_id
+      WHERE l.id <> ? AND l.deleted_at IS NULL AND s.sifat = 'menang' AND (l.pmc_closing_id = ? OR l.pmc_closing_kode = ?) ORDER BY l.id LIMIT 1`, [leadId, id, kode]);
+  return r || null;
+};
+
+/** Kode closing yang diketik admin: diperiksa ke PMC lalu ditautkan. null = tak ada di PMC; `tolak` = pesan penolakan. */
 exports.tautkanKode = async (lead, kode, oleh) => {
   const [c] = (await PmcApi.closings({ kode })).closing;
   if (!c) return null;
-  await bergilir(async () => terapkanKeLead(await Lead.detail(lead.id), c, 'kode yang diisi', oleh));
-  return c;
+  if (c.status === 'ditolak' || c.batal) return { tolak: `Closing ${kode} sudah ditolak atau dibatalkan di PMC.` };
+  return bergilir(async () => {
+    const kini = await Lead.detail(lead.id);
+    const tolak = K.tolakTautan(kini, c, { leadLain: await exports.pemakaiClosing(lead.id, c) });
+    if (tolak) return { tolak };
+    await terapkanKeLead(kini, c, 'kode yang diisi', oleh);
+    return c;
+  });
 };
 
 // ---- Rekonsiliasi: menutup kabar yang hilang ----
@@ -155,13 +170,14 @@ async function periksaTerhapus() {
   for (const r of rows) await segarkan(r.id);
 }
 
-/** Draf serah terima yang 24 jam tidak diselesaikan → tugas untuk pemilik lead (HO-05). */
+/** Draf serah terima yang 24 jam tidak diselesaikan → tugas untuk pemilik lead (HO-05), di samping rencananya sendiri. */
+exports.ingatkanHandover = ingatkanHandover;
 async function ingatkanHandover() {
   const [rows] = await promisePool.query(
     `SELECT h.id, h.lead_id, l.owner_id, l.kode FROM crm_handover h JOIN crm_lead l ON l.id = h.lead_id AND l.deleted_at IS NULL JOIN crm_stage s ON s.id = l.stage_id
       WHERE h.selesai_at IS NULL AND h.diingatkan_at IS NULL AND h.created_at < NOW() - INTERVAL 24 HOUR AND s.sifat = 'buka'`);
   for (const r of rows) {
-    await Kerja.setLangkah(r.lead_id, r.owner_id, { jenis: 'lainnya', judul: 'Selesaikan closing di PMC', at: `${ymd(new Date())} 23:59:00`, hanyaTanggal: true }, r.owner_id);
+    await Kerja.ingatkan(r.lead_id, r.owner_id, { jenis: 'lainnya', judul: 'Selesaikan closing di PMC', at: `${ymd(new Date())} 23:59:00`, hanyaTanggal: true }, r.owner_id);
     await promisePool.query('UPDATE crm_handover SET diingatkan_at = NOW() WHERE id = ?', [r.id]);
   }
 }

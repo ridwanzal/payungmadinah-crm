@@ -18,8 +18,10 @@
     "migrate": "node migrations/migrate.js",
     "migrate:status": "node migrations/migrate.js --status",
     "impor:prospek": "node scripts/impor_prospek.js",
+    "akses:admin": "node scripts/akses_admin.js",
     "seed:user": "node scripts/seed_user_contoh.js",
     "test": "node --test \"test/unit/**/*.test.js\"",
+    "test:db": "node --test \"test/db/**/*.test.js\"",
     "lint": "eslint ."
   },
   "dependencies": {

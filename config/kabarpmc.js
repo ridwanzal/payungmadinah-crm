@@ -36,8 +36,26 @@ function tindakan(lead, c) {
   return terikat && lead.pmc_status === c.status ? null : 'status';
 }
 
+/**
+ * Bolehkah admin menautkan closing `c` ke lead ini lewat kode? → pesan galat, atau null bila boleh.
+ * Lead yang dibawa lewat serah terima selalu boleh. Selain itu closing harus atas nama pemilik lead, dan
+ * closing yang sudah dipakai lead lain hanya boleh bila nomor lead ini memang ada di closing tersebut.
+ */
+function tolakTautan(lead, c, { leadLain = null } = {}) {
+  if (refClosing(c).includes(lead.kode)) return null;
+  if (c.marketing_id && Number(c.marketing_id) !== Number(lead.owner_id)) {
+    return `Closing ${c.kode} tercatat di PMC atas nama sales lain. Minta SPV mengalihkan lead atau memperbaikinya di PMC.`;
+  }
+  if (leadLain && !teleponClosing(c).includes(lead.phone_e164)) return `Closing ${c.kode} sudah dipakai lead ${leadLain.kode}. Periksa lagi kodenya.`;
+  return null;
+}
+
+/** Closing dikenali tanpa serah terima padahal atas nama sales lain → harus diputus SPV/CSO. */
+const perluSengketa = (lead, c, lewat) => ['nomor telepon', 'kode closing'].includes(lewat) && !lead.pmc_closing_id
+  && !!c.marketing_id && Number(c.marketing_id) !== Number(lead.owner_id);
+
 const ASAL = { instagram: 'instagram', live_ig: 'instagram', tiktok: 'tiktok', live_tiktok: 'tiktok', facebook: 'facebook', web: 'web', biosite: 'web', visitor: 'lokasi' };
 /** Sumber × kanal CRM → config/asalclosing.js PMC. */
 const asalClosing = (l) => ({ haloai: 'halo_ai', mekari: 'mekari' }[l.sumber] || ASAL[l.kanal] || 'lainnya');
 
-module.exports = { TOLERANSI_DETIK, tandaSah, teleponClosing, refClosing, pilihLewatNomor, tindakan, asalClosing };
+module.exports = { TOLERANSI_DETIK, tandaSah, teleponClosing, refClosing, pilihLewatNomor, tindakan, tolakTautan, perluSengketa, asalClosing };

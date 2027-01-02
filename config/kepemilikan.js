@@ -8,17 +8,22 @@ function hariSejak(waktu, ref) {
   return (new Date(ref || Date.now()) - t) / 86400000;
 }
 
-/** Lead terbuka bebas diklaim bila aktivitas terakhir lebih tua dari jendela, atau pemiliknya nonaktif. */
+/**
+ * Lead terbuka bebas diklaim bila aktivitas terakhir lebih tua dari jendela, atau pemiliknya nonaktif.
+ * Lead Ditunda: jendelanya baru berjalan sejak tanggal "ditunda sampai", karena diamnya disengaja.
+ */
 function bebas(lead, opsi) {
   const o = opsi || {};
-  if (!lead || lead.sifat !== 'buka') return false;
+  if (!lead || !['buka', 'tunda'].includes(lead.sifat)) return false;
   if (lead.owner_aktif === 0) return true;
-  return hariSejak(lead.aktivitas_terakhir_at, o.ref) > (o.jendelaHari || JENDELA_BAWAAN);
+  const jendela = o.jendelaHari || JENDELA_BAWAAN;
+  if (lead.sifat === 'tunda' && lead.ditunda_sampai && hariSejak(`${String(lead.ditunda_sampai).slice(0, 10)}T00:00:00`, o.ref) <= jendela) return false;
+  return hariSejak(lead.aktivitas_terakhir_at, o.ref) > jendela;
 }
 
 /**
- * Keputusan saat membuat lead untuk nomor yang sudah punya lead TERBUKA.
- * → 'baru' (tak ada lead terbuka) | 'milik_saya' | 'dilindungi' | 'bebas'
+ * Keputusan saat membuat lead untuk nomor yang sudah punya lead terbuka atau Ditunda.
+ * → 'baru' (tak ada lead terbuka/Ditunda) | 'milik_saya' | 'dilindungi' | 'bebas'
  */
 function keputusanDuplikat(leadTerbuka, userId, opsi) {
   if (!leadTerbuka) return 'baru';

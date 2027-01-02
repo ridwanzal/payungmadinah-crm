@@ -2,8 +2,9 @@
 
 // Masuk lewat PMC (PRD 01 AUTH-17/18): /auth/sso → PMC → /auth/callback.
 const Sso = require('../config/sso');
-const { peranDari, beranda } = require('../config/peran');
+const { beranda } = require('../config/peran');
 const CrmUser = require('../models/crmuser.model');
+const AksesKhusus = require('../models/akseskhusus.model');
 const StatusAkun = require('../models/statusakun.model');
 const { sesiDari } = require('./auth.handler.controller');
 
@@ -44,7 +45,7 @@ exports.balik = async (req, res) => {
   try {
     const c = Sso.periksaToken(await tukar(code, t.verifier), t.nonce);
     const u = Sso.penggunaDari(c);
-    const peran = peranDari(u);
+    const peran = await AksesKhusus.peranLogin(u);
     if (!peran) return gagal(req, res, Sso.pesanTolak('bukan_sales'));
     await CrmUser.simpanDariPmc(u, peran);
     StatusAkun.lupakan(u.id);

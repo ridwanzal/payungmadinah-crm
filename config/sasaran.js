@@ -37,4 +37,16 @@ function teksLaporan(nama, tgl, h, labelAsal) {
   ].join('\n');
 }
 
-module.exports = { indikator, teksLaporan, persen };
+/**
+ * Funnel kumulatif: lead yang pernah mencapai tahap ≥ x. `tahap` urut naik; `puncak` = [{ urutan, n }].
+ * Lead tanpa jejak tahap aktif (urutan 0) dihitung di tahap pertama.
+ */
+function funnel(tahap, puncak) {
+  const total = puncak.reduce((a, p) => a + Number(p.n), 0);
+  return tahap.filter((s) => s.sifat === 'buka' || s.sifat === 'menang').map((s, i) => {
+    const kum = i === 0 ? total : puncak.reduce((a, p) => a + (Number(p.urutan) >= Number(s.urutan) ? Number(p.n) : 0), 0);
+    return { ...s, kum, persen: total ? Math.round((kum / total) * 100) : 0 };
+  });
+}
+
+module.exports = { funnel, indikator, teksLaporan, persen };

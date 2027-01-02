@@ -23,6 +23,17 @@ test('kepemilikan: tabel keputusan duplikat (LEAD-22)', () => {
   assert.strictEqual(Kep.bebas({ ...lama, sifat: 'menang' }, { ref: REF }), false);
 });
 
+test('kepemilikan: lead Ditunda dijaga sampai jendela setelah tanggal tundanya', () => {
+  const t = (sampai, x) => ({ owner_id: 2, owner_aktif: 1, sifat: 'tunda', aktivitas_terakhir_at: '2026-01-05 10:00:00', ditunda_sampai: sampai, ...x });
+  const o = { ref: '2026-06-20T10:00:00' };
+  assert.strictEqual(Kep.keputusanDuplikat(t('2026-09-01'), 1, o), 'dilindungi');
+  assert.strictEqual(Kep.keputusanDuplikat(t('2026-06-10'), 1, o), 'dilindungi');
+  assert.strictEqual(Kep.keputusanDuplikat(t('2026-06-01'), 1, o), 'bebas');
+  assert.strictEqual(Kep.keputusanDuplikat(t('2026-06-01', { aktivitas_terakhir_at: '2026-06-18 10:00:00' }), 1, o), 'dilindungi');
+  assert.strictEqual(Kep.keputusanDuplikat(t('2026-09-01'), 2, o), 'milik_saya');
+  assert.strictEqual(Kep.keputusanDuplikat(t('2026-09-01', { owner_aktif: 0 }), 1, o), 'bebas');
+});
+
 test('lingkup peran', () => {
   const staff = { id: 1, peran: 'staff', branch_id: 3 };
   const spv = { id: 5, peran: 'spv', branch_id: 3 };

@@ -1,5 +1,9 @@
 Catatan rilis CRM Payung Madinah untuk pengguna. Tampil di PMC: Apa yang Baru, tab CRM Payung Madinah.
 
+Changelog 31/12/2026
+
+- **C-Level, Manager, dan SPV di luar tim Sales kini bisa masuk ke CRM** memakai akun dan kata sandi PMC. C-Level dan Manager melihat data semua cabang, sedangkan SPV melihat tim Sales di cabangnya. Akses ini hanya untuk memantau, jadi data tidak bisa diubah.
+
 Changelog 30/12/2026
 
 - **Pemberitahuan lewat email.** Anda menerima email saat ada lead yang dialihkan ke Anda, ada permintaan alih lead beserta putusannya, atau closing Anda ditolak di PMC. Manager dan CSO bisa mengatur jenis email yang dikirim di Pengaturan, tab Email.

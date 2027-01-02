@@ -201,6 +201,7 @@ exports.detail = async (req, res, next) => {
     const bolehUbah = Lingkup.bolehUbah(user, lead);
     const bebas = Kep.bebas(lead, { jendelaHari: Number(jendela) });
     const penawaran = await Penawaran.byLead(id);
+    const pengingat = await Kerja.pengingat(id);
     const terpilih = penawaran.find((p) => p.status === 'diterima');
     const tripId = terpilih ? terpilih.opsi[terpilih.opsi_dipilih || 0].trip.id : null;
     let tripPmc = [];
@@ -225,6 +226,7 @@ exports.detail = async (req, res, next) => {
       anggota,
       helpers,
       timeline: timeline.map((a) => ({ ...a, jenisLabel: a.jenis === 'sistem' ? 'Sistem' : L.labelJenis(a.jenis) })),
+      pengingat,
       langkah: langkah ? { ...langkah, jenisLabel: L.labelJenis(langkah.jenis), terlambat: new Date(String(langkah.jatuh_tempo_at).replace(' ', 'T')) < now } : null,
       stages, alasan, ownerLog, leadLain, pengguna,
       bolehUbah,

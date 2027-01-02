@@ -22,6 +22,7 @@
   <form x-show="tunda" x-cloak method="post" action="/lead/{{id}}/langkah" class="mt-2 flex flex-wrap items-center gap-1.5">
     <input type="hidden" name="kembali" value="hariini">
     <input type="hidden" name="alasan" value="tunda">
+    <input type="hidden" name="task_id" value="{{task_id}}">
     <input type="hidden" name="langkah_jenis" value="{{jenis}}">
     <input type="hidden" name="langkah_judul" value="{{judul}}">
     <button name="langkah_pilihan" value="nanti" class="pm-btn pm-btn-outline pm-btn-xs">+2 jam</button>

@@ -64,6 +64,8 @@ exports.sasaran = async (ownerIds, dari, sampai) => {
   const w = ownerIds ? ' AND l.owner_id IN (?)' : '';
   const p = ownerIds ? [ownerIds] : [];
   const wt = ownerIds ? ' AND t.owner_id IN (?)' : '';
+  // Tugas yang ditunda/dibatalkan SETELAH lewat jatuh tempo tetap dihitung terlambat (G2b); yang dijadwal
+  // ulang sebelum lewat tidak dihitung. updated_at = waktu pembatalan, karena tugas batal tak diubah lagi.
   const [[[buka]], [[tugas]], [respon]] = await Promise.all([promisePool.query(
     `SELECT COUNT(*) AS total,
             SUM(NOT EXISTS (SELECT 1 FROM crm_task t WHERE t.lead_id = l.id AND t.status = 'terbuka' AND t.utama = 1)) AS tanpa
@@ -72,7 +74,7 @@ exports.sasaran = async (ownerIds, dari, sampai) => {
   promisePool.query(
     `SELECT COUNT(*) AS jatuh,
             SUM(t.status = 'selesai' AND DATE(t.selesai_at) <= DATE(t.jatuh_tempo_at)) AS tepat
-       FROM crm_task t WHERE t.jatuh_tempo_at BETWEEN ? AND LEAST(?, NOW()) AND t.status <> 'dibatalkan' ${wt}`,
+       FROM crm_task t WHERE t.jatuh_tempo_at BETWEEN ? AND LEAST(?, NOW()) AND (t.status <> 'dibatalkan' OR DATE(t.updated_at) > DATE(t.jatuh_tempo_at)) ${wt}`,
     [dari + ' 00:00:00', sampai + ' 23:59:59', ...p]),
   promisePool.query(
     `SELECT IF(l.respon_pertama_at >= l.kontak_pertama_at, TIMESTAMPDIFF(MINUTE, l.kontak_pertama_at, l.respon_pertama_at), NULL) AS menit,

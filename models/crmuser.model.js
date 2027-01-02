@@ -20,11 +20,12 @@ exports.simpanDariPmc = async (u, peran) => {
   );
 };
 
-/** Anggota yang tak lagi aktif di PMC. User contoh & viewer tidak disentuh. */
+/** Anggota yang tak lagi aktif di PMC. User contoh, viewer, pemantau & akses khusus tidak disentuh (tak ada di daftar tim Sales). */
 exports.nonaktifkanSelain = async (ids) => {
   if (!ids.length) return 0;
   const [r] = await promisePool.query(
-    `UPDATE crm_user SET aktif = 0 WHERE aktif = 1 AND NOT (${CONTOH_SQL}) AND COALESCE(peran, '') <> 'viewer' AND id NOT IN (?)`, [ids]);
+    `UPDATE crm_user SET aktif = 0 WHERE aktif = 1 AND NOT (${CONTOH_SQL}) AND COALESCE(peran, '') NOT IN ('viewer', 'pantau', 'pantau_wil')
+       AND id NOT IN (SELECT user_id FROM crm_akses_khusus) AND id NOT IN (?)`, [ids]);
   return r.affectedRows;
 };
 

@@ -8,7 +8,7 @@ const simpanan = require('../utils/simpanan');
 const KOLOM_DAFTAR = `
   l.id, l.kode, l.tipe, l.owner_id, l.branch_id, l.stage_id, l.suhu, l.program, l.sumber, l.kanal, l.kampanye,
   l.pax_dewasa, l.pax_anak, l.pax_bayi, l.kota_start, l.minat_belum_tahu,
-  l.kontak_pertama_at, l.respon_pertama_at, l.aktivitas_terakhir_at, l.tindak_lanjut_berikut_at,
+  l.kontak_pertama_at, l.respon_pertama_at, l.aktivitas_terakhir_at, l.tindak_lanjut_berikut_at, l.ditunda_sampai,
   l.pmc_status, l.created_at,
   k.nama, k.phone_e164, k.ig_handle, k.kota, k.opt_out_at, k.jenis_kelamin,
   s.kode AS stage_kode, s.label AS stage_label, s.sifat, s.warna AS stage_warna,
@@ -72,13 +72,13 @@ exports.kontakByIg = async (ig) => {
   return r || null;
 };
 
-/** Lead terbuka (sifat buka) milik satu kontak, plus info pemilik untuk keputusan duplikat. */
+/** Lead terbuka atau Ditunda milik satu kontak (yang terbuka didahulukan), plus info pemilik untuk keputusan duplikat. */
 exports.leadTerbukaByKontak = async (kontakId) => {
   const [[r]] = await promisePool.query(
-    `SELECT l.id, l.kode, l.owner_id, l.branch_id, l.aktivitas_terakhir_at, s.sifat, u.nama AS owner_nama, u.aktif AS owner_aktif
+    `SELECT l.id, l.kode, l.owner_id, l.branch_id, l.aktivitas_terakhir_at, l.ditunda_sampai, s.sifat, u.nama AS owner_nama, u.aktif AS owner_aktif
        FROM crm_lead l JOIN crm_stage s ON s.id = l.stage_id LEFT JOIN crm_user u ON u.id = l.owner_id
-      WHERE l.kontak_id = ? AND l.deleted_at IS NULL AND s.sifat = 'buka'
-      ORDER BY l.id DESC LIMIT 1`,
+      WHERE l.kontak_id = ? AND l.deleted_at IS NULL AND s.sifat IN ('buka','tunda')
+      ORDER BY s.sifat = 'buka' DESC, l.id DESC LIMIT 1`,
     [kontakId]
   );
   return r || null;

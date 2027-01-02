@@ -20,7 +20,7 @@ if (process.env.NODE_ENV !== 'development' || process.env.APP_ENV !== 'developme
 const { pool, promisePool } = require('../config/db');
 const { peranDari, DEPT_SALES } = require('../config/peran');
 
-// level_order: ≤2 CSO · 3 Manager · 4 SPV · ≥5 Staff. is_qa → QA. Dept lain → viewer.
+// level_order: ≤2 CSO · 3 Manager · 4 SPV · ≥5 Staff. is_qa → QA. Dept lain: ≤3 pantau · 4 pantau_wil · ≥5 viewer.
 const CABANG = { 1: 'Jakarta', 2: 'Bandung', 3: 'Surabaya' };
 const USERS = [
   { id: 990001, nama: 'Hana CSO (Contoh)', level_order: 2, level_name: 'CSO', branch_id: 1 },
@@ -36,6 +36,9 @@ const USERS = [
   { id: 990017, nama: 'Lina Admin CS (Contoh)', level_order: 6, level_name: 'Admin CS', branch_id: 3 },
   { id: 990021, nama: 'Tari QA (Contoh)', level_order: 5, level_name: 'Quality Assurance', branch_id: 1, is_qa: 1 },
   { id: 990031, nama: 'Andi Finance (Contoh)', level_order: 5, level_name: 'Staff Finance', branch_id: 1, department_id: 4, crm_view: 1 },
+  { id: 990032, nama: 'Citra CTO (Contoh)', level_order: 2, level_name: 'Chief Technology Officer (CTO)', branch_id: 3, department_id: 7 },
+  { id: 990033, nama: 'Bayu Manager Operasional (Contoh)', level_order: 3, level_name: 'Operations Manager', branch_id: 1, department_id: 5 },
+  { id: 990034, nama: 'Gita SPV Dokumen Bandung (Contoh)', level_order: 4, level_name: 'SPV Document', branch_id: 2, department_id: 5 },
 ];
 
 async function main() {
@@ -47,7 +50,7 @@ async function main() {
   for (const u of USERS) {
     const d = { department_id: DEPT_SALES, ...u };
     const peran = peranDari(d);
-    const supervisor = d.level_order >= 5 ? USERS.find((s) => s.level_order === 4 && s.branch_id === d.branch_id) : null;
+    const supervisor = d.level_order >= 5 ? USERS.find((s) => s.level_order === 4 && !s.department_id && s.branch_id === d.branch_id) : null;
     await promisePool.query(
       `INSERT INTO crm_user (id, nama, email, phone, department_id, level_nama, level_order, peran, branch_id, branch_kota, supervisor_id, aktif, synced_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NOW())

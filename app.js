@@ -12,6 +12,7 @@ const compression = require('compression');
 const logger = require('morgan');
 
 const { pool } = require('./config/db');
+const Lingkup = require('./config/lingkup');
 
 // PRD 09 SEC-02: tidak ada rahasia cadangan di kode.
 if (!process.env.SESSION_SECRET) {
@@ -87,10 +88,10 @@ app.use((req, res, next) => {
     delete req.session.pesan;
   }
   const u = req.session && req.session.user;
-  res.locals.pemimpin = !!u && ['spv', 'manager', 'cso', 'ceo', 'qa', 'admin'].includes(u.peran);
+  res.locals.pemimpin = Lingkup.pemimpin(u);
   res.locals.labelJamaah = res.locals.pemimpin ? 'Jamaah Tim' : 'Jamaah Saya';
-  res.locals.bacaSaja = !!u && u.peran === 'ceo';
-  res.locals.pemantau = !!u && ['ceo', 'cso'].includes(u.peran);
+  res.locals.bacaSaja = Lingkup.bacaSaja(u);
+  res.locals.pemantau = !!u && (u.peran === 'cso' || Lingkup.bacaSaja(u));
   res.locals.pengatur = !!u && ['manager', 'cso', 'admin'].includes(u.peran);
   next();
 });

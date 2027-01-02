@@ -43,6 +43,24 @@ test('cocok nomor: chat harus mendahului closing, sales yang sama didahulukan', 
   assert.equal(K.pilihLewatNomor(C, [l(1, 5, '2026-12-01 00:00:00', 'menang')]), null);
 });
 
+test('tautkan kode closing: hanya milik sales yang sama dan belum dipakai lead lain', () => {
+  const lead = { kode: 'LD-1', owner_id: 5, phone_e164: '+6281' };
+  const lain = { leadLain: { kode: 'LD-9', owner_id: 9 } };
+  assert.equal(K.tolakTautan(lead, C), null);
+  assert.match(K.tolakTautan({ ...lead, owner_id: 9 }, C), /sales lain/);
+  assert.match(K.tolakTautan({ ...lead, phone_e164: '+6299' }, C, lain), /sudah dipakai lead LD-9/);
+  assert.equal(K.tolakTautan(lead, C, lain), null); // satu closing sekeluarga: nomornya ada di closing
+  const serah = { ...C, jamaah: [{ phones: [], crm_lead_ref: 'LD-1' }] };
+  assert.equal(K.tolakTautan({ ...lead, owner_id: 9 }, serah, lain), null);
+});
+test('closing atas nama sales lain yang dikenali sendiri masuk sengketa', () => {
+  assert.equal(K.perluSengketa({ owner_id: 9 }, C, 'kode closing'), true);
+  assert.equal(K.perluSengketa({ owner_id: 9 }, C, 'nomor telepon'), true);
+  assert.equal(K.perluSengketa({ owner_id: 9 }, C, 'serah terima'), false);
+  assert.equal(K.perluSengketa({ owner_id: 5 }, C, 'kode closing'), false);
+  assert.equal(K.perluSengketa({ owner_id: 9, pmc_closing_id: 7 }, C, 'kode closing'), false);
+});
+
 const S = { issuer: 'http://pmc/sso', id: 'crm', rahasia: 'r'.repeat(32), redirect: 'http://crm/auth/callback' };
 const jwt = (isi, r = S.rahasia, alg = 'HS256') => {
   const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');

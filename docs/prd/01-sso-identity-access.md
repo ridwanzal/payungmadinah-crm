@@ -117,6 +117,8 @@ The rules mirror PMC `config/sales.js`. **An empty `level_order` is treated as s
 | `manager` | dept 9 and `level_order = 3` | All |
 | `cso` | dept 9 and `level_order ≤ 2` | All, plus settings; lands on Papan Tim |
 | `ceo` | dept 3 (Executive Office) and `level_order = 1` | All, **read-only monitoring**; lands on Papan Tim |
+| `pantau` | any other dept and `level_order` 1–3 (CTO, CFO, COO, CMO, CHRO, managers) | All, **read-only monitoring**; lands on Papan Tim |
+| `pantau_wil` | any other dept and `level_order = 4` (SPV) | **Region:** own branch, **read-only**; without a branch sees nothing |
 | `viewer` | ACL `crm:view` without dept 9 (CMO, Product, Finance) | Aggregates for all; lead rows read-only with **masked phone** unless also granted `crm:detail` |
 | `qa` | `is_qa = 1` with sales (9) in `qa_access` | Read-only, scope as granted in PMC |
 | `admin` | `is_system` (IT) | Settings and integration health; data read-only unless break-glass |

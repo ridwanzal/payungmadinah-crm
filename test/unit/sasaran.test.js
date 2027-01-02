@@ -20,3 +20,10 @@ test('teks laporan harian', () => {
   assert.match(t, /Chat masuk: 5 \(lead baru 3\)/);
   assert.match(t, /organik\/instagram: 3/);
 });
+test('funnel memakai tahap terjauh: lead gagal/ditunda tetap terhitung', () => {
+  const tahap = [['baru', 'buka', 1], ['penawaran', 'buka', 4], ['terdaftar', 'menang', 7], ['ditunda', 'tunda', 8], ['gagal', 'gagal', 9]].map(([kode, sifat, urutan]) => ({ kode, sifat, urutan }));
+  // 5 masih Baru, 6 gagal setelah Penawaran, 1 Terdaftar.
+  const r = S.funnel(tahap, [{ urutan: 1, n: 5 }, { urutan: 4, n: 6 }, { urutan: 7, n: 1 }]);
+  assert.deepStrictEqual(r.map((x) => [x.kode, x.kum, x.persen]), [['baru', 12, 100], ['penawaran', 7, 58], ['terdaftar', 1, 8]]);
+  assert.ok(S.funnel(tahap, []).every((x) => x.kum === 0 && x.persen === 0));
+});

@@ -134,6 +134,9 @@
       {{else}}
       {{#if (eq lead.sifat 'buka')}}<p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Belum ada langkah berikut. Catat aktivitas atau tetapkan langkah di bawah.</p>{{/if}}
       {{/if}}
+      {{#each pengingat}}
+      <p class="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"><i data-lucide="bell" class="h-4 w-4 shrink-0"></i> {{judul}} · {{tglPendek jatuh_tempo_at}}</p>
+      {{/each}}
 
       {{#if mintaLangkah}}
       <form method="post" action="/lead/{{lead.id}}/langkah" class="space-y-3">

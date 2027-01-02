@@ -4,6 +4,7 @@
 const { promisePool } = require('../config/db');
 const simpanan = require('../utils/simpanan');
 const { klausaTim } = require('../config/logincontoh');
+const { sewilayah } = require('../config/lingkup');
 
 function filterDasar(f) {
   const where = ['l.deleted_at IS NULL'];
@@ -64,7 +65,7 @@ exports.kinerja = async (dari, sampai, ownerFilter) => {
            AND NOT EXISTS (SELECT 1 FROM crm_task t WHERE t.lead_id = l.id AND t.status = 'terbuka' AND t.utama = 1)) AS tanpa_langkah,
        (SELECT COUNT(*) FROM crm_task t JOIN crm_lead l ON l.id = t.lead_id WHERE t.owner_id = u.id AND t.status = 'terbuka' AND t.utama = 1 AND t.jatuh_tempo_at < NOW() AND l.deleted_at IS NULL) AS terlambat,
        (SELECT COUNT(*) FROM crm_task t JOIN crm_lead l ON l.id = t.lead_id WHERE t.owner_id = u.id AND t.status = 'terbuka' AND t.utama = 1 AND t.jatuh_tempo_at < NOW() - INTERVAL 2 DAY AND l.deleted_at IS NULL) AS terlambat2,
-       (SELECT COUNT(*) FROM crm_task t WHERE t.owner_id = u.id AND t.status = 'selesai' AND t.jatuh_tempo_at BETWEEN ? AND ?) AS tugas_selesai,
+       (SELECT COUNT(*) FROM crm_task t WHERE t.owner_id = u.id AND (t.status = 'selesai' OR (t.status = 'dibatalkan' AND DATE(t.updated_at) > DATE(t.jatuh_tempo_at))) AND t.jatuh_tempo_at BETWEEN ? AND ?) AS tugas_selesai,
        (SELECT COUNT(*) FROM crm_task t WHERE t.owner_id = u.id AND t.status = 'selesai' AND t.jatuh_tempo_at BETWEEN ? AND ? AND t.selesai_at <= t.jatuh_tempo_at + INTERVAL IF(t.hanya_tanggal, 0, 60) MINUTE) AS tugas_tepat,
        (SELECT COUNT(*) FROM crm_activity a WHERE a.created_by = u.id AND a.jenis NOT IN ('sistem') AND a.terjadi_at BETWEEN ? AND ?) AS aktivitas,
        (SELECT COUNT(*) FROM crm_lead l WHERE l.owner_id = u.id AND l.deleted_at IS NULL AND l.menang_at BETWEEN ? AND ?) AS terdaftar,
@@ -88,10 +89,13 @@ exports.respon = async (dari, sampai, ownerFilter) => {
   return rows;
 };
 
-/** Funnel kohort: lead yang kontak pertamanya dalam rentang, posisi stage tertinggi yang pernah/ sedang dicapai. */
+/**
+ * Funnel kohort: lead yang kontak pertamanya dalam rentang. `n` = lead per tahap saat ini; `puncak` = lead per
+ * tahap aktif terjauh yang pernah dicapai (riwayat tahap), jadi lead gagal/ditunda tetap terhitung.
+ */
 exports.funnel = async (dari, sampai, ownerFilter) => {
   const wOwner = ownerFilter ? ' AND l.owner_id IN (?)' : '';
-  const [[rows], [[acc]]] = await Promise.all([promisePool.query(
+  const [[rows], [[acc]], [puncak]] = await Promise.all([promisePool.query(
     `SELECT s.kode, s.label, s.sifat, s.urutan, COUNT(l.id) AS n
        FROM crm_stage s
        LEFT JOIN crm_lead l ON l.stage_id = s.id AND l.deleted_at IS NULL AND l.kontak_pertama_at BETWEEN ? AND ? ${wOwner}
@@ -100,8 +104,17 @@ exports.funnel = async (dari, sampai, ownerFilter) => {
   ), promisePool.query(
     `SELECT COUNT(*) n FROM crm_lead l WHERE l.deleted_at IS NULL AND l.pmc_status = 'acc' AND l.kontak_pertama_at BETWEEN ? AND ? ${wOwner}`,
     [dari, sampai, ...(ownerFilter ? [ownerFilter] : [])]
+  ), promisePool.query(
+    `SELECT x.urutan, COUNT(*) AS n FROM (
+       SELECT l.id, GREATEST(IF(s.sifat IN ('buka','menang'), s.urutan, 0), COALESCE(MAX(r.urutan), 0)) AS urutan
+         FROM crm_lead l JOIN crm_stage s ON s.id = l.stage_id
+         LEFT JOIN crm_lead_stage_log g ON g.lead_id = l.id
+         LEFT JOIN crm_stage r ON r.id IN (g.dari_stage_id, g.ke_stage_id) AND r.sifat = 'buka'
+        WHERE l.deleted_at IS NULL AND l.kontak_pertama_at BETWEEN ? AND ? ${wOwner}
+        GROUP BY l.id, s.sifat, s.urutan) x GROUP BY x.urutan`,
+    [dari, sampai, ...(ownerFilter ? [ownerFilter] : [])]
   )]);
-  return { rows, acc: acc.n };
+  return { rows, acc: acc.n, puncak };
 };
 
 exports.alasanGagal = async (dari, sampai, ownerFilter) => {
@@ -136,12 +149,16 @@ exports.cabangPengguna = async () => {
   return new Map(rows.map((r) => [r.id, { id: r.branch_id, kota: r.branch_kota }]));
 };
 
-/** Anggota tim Sales aktif dalam lingkup pemimpin (SPV: cabangnya). */
+/** Anggota tim Sales aktif dalam lingkup pemimpin (SPV & pemantau wilayah: cabangnya). */
 exports.anggotaTim = async (user) => {
-  const spv = user.peran === 'spv';
+  const spv = sewilayah(user);
   const [rows] = await promisePool.query(
     `SELECT id, nama FROM crm_user WHERE aktif = 1 AND peran IN ('staff','spv','manager','cso') ${spv ? 'AND (branch_id = ? OR id = ?)' : ''} AND ${klausaTim(user)} ORDER BY nama`,
     spv ? [user.branch_id || 0, user.id] : []);
   return rows;
 };
-exports.idTim = async (user) => (await exports.anggotaTim(user)).map((r) => r.id);
+/** Tak pernah kosong: pemantau di cabang tanpa tim Sales mendapat [0], bukan `IN ()` yang galat. */
+exports.idTim = async (user) => {
+  const ids = (await exports.anggotaTim(user)).map((r) => r.id);
+  return ids.length ? ids : [0];
+};

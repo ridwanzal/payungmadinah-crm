@@ -80,6 +80,10 @@ exports.buat = async (req, res, next) => {
           await Lead.gantiMinat(terbuka.id, Array.from(new Set([...lama, ...d.minat])).sort());
         }
         await Lead.sentuh(terbuka.id);
+        if (terbuka.sifat === 'tunda') {
+          pesan(req, 'info', `Nomor ini lead Anda yang sedang Ditunda (${terbuka.kode}). Info baru ditambahkan ke timeline. Pindahkan tahapnya bila calon jamaah siap lanjut.`);
+          return kembali(req, res, terbuka.id, '#tahap');
+        }
         pesan(req, 'info', `Nomor ini sudah jadi lead Anda (${terbuka.kode}). Info baru ditambahkan ke timeline.`);
         return kembali(req, res, terbuka.id, '?langkah=1');
       }
@@ -186,6 +190,7 @@ exports.log = async (req, res, next) => {
     await Lead.sentuh(lead.id);
     if (langkah) {
       await Kerja.tutupLangkahUtama(lead.id, 'selesai');
+      await Kerja.tutupPengingat(lead.id);
       await Kerja.setLangkah(lead.id, lead.owner_id, langkah, user.id);
     }
     if (json(req)) return res.json({ success: true });
@@ -201,6 +206,11 @@ exports.langkah = async (req, res, next) => {
     if (!lead) return;
     const langkah = bacaLangkah(req.body);
     if (!langkah) { pesan(req, 'galat', 'Tanggal langkah berikut belum valid.'); return kembali(req, res, lead.id); }
+    const tugasId = parseInt(req.body.task_id, 10);
+    if (tugasId && await Kerja.tundaPengingat(tugasId, lead.id, langkah, req.session.user.id)) {
+      pesan(req, 'sukses', 'Pengingat ditunda.');
+      return res.redirect(req.body.kembali === 'hariini' ? '/' : `/lead/${lead.id}`);
+    }
     const lama = await Kerja.langkahUtama(lead.id);
     await Kerja.setLangkah(lead.id, lead.owner_id, langkah, req.session.user.id);
     if (lama && req.body.alasan === 'tunda') await Kerja.sistem(lead.id, `Tindak lanjut ditunda ke ${langkah.at.slice(0, 16)}`, req.session.user.id);
@@ -241,6 +251,7 @@ exports.tahap = async (req, res, next) => {
 
     if (stage.sifat !== 'buka') {
       await Kerja.tutupLangkahUtama(lead.id, 'dibatalkan');
+      await Kerja.tutupPengingat(lead.id, 'dibatalkan');
       if (stage.sifat === 'tunda') {
         // Tugas reaktivasi: 30 hari sebelum tanggal tunda (minimal besok).
         const t = new Date(ubah.ditunda_sampai + 'T00:00:00');
@@ -280,15 +291,21 @@ exports.daftarPmc = async (req, res, next) => {
       try {
         const c = await Kabar.tautkanKode(lead, kode, user.id);
         if (!c) { pesan(req, 'galat', `Kode closing ${kode} tidak ditemukan di PMC. Periksa lagi kodenya.`); return kembali(req, res, lead.id, '#pmc'); }
-        if (c.status === 'ditolak' || c.batal) { pesan(req, 'galat', `Closing ${kode} sudah ditolak atau dibatalkan di PMC.`); return kembali(req, res, lead.id, '#pmc'); }
+        if (c.tolak) { pesan(req, 'galat', c.tolak); return kembali(req, res, lead.id, '#pmc'); }
         await Lead.audit(req, 'daftar_pmc', 'lead', lead.id, kode);
         pesan(req, 'sukses', `Closing ${kode} tertaut. Statusnya mengikuti PMC.`);
         return kembali(req, res, lead.id);
       } catch (e) { console.error('[daftar pmc]', e.message); }
     }
+    const dipakai = await Kabar.pemakaiClosing(lead.id, { kode });
+    if (dipakai && Number(dipakai.owner_id) !== Number(lead.owner_id)) {
+      pesan(req, 'galat', `Closing ${kode} sudah dipakai lead ${dipakai.kode} milik sales lain.`);
+      return kembali(req, res, lead.id, '#pmc');
+    }
     const st = await Lead.stageByKode('terdaftar');
     await Lead.ubah(lead.id, { stage_id: st.id, pmc_closing_kode: kode, pmc_status: 'menunggu_acc', menang_at: L.ymdhm(new Date()), gagal_at: null });
     await Kerja.tutupLangkahUtama(lead.id, 'selesai');
+    await Kerja.tutupPengingat(lead.id);
     await Kerja.sistem(lead.id, `Didaftarkan ke PMC · closing ${kode} · Menunggu ACC`, user.id);
     await Kerja.catatTahap(lead.id, lead.stage_id, st.id, user.id);
     await Lead.sentuh(lead.id);

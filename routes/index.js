@@ -19,11 +19,11 @@ router.use('/auth', require('./auth.routes'));
 router.use('/api/v1', require('./api.routes'));
 router.get('/p/:token', penawaran.publik); // tautan penawaran untuk calon jamaah, tanpa login
 
-// CEO memantau: mutasi & form tambah lead ditutup di satu tempat, bukan per handler.
+// CEO & pimpinan luar Sales memantau: mutasi & form tambah lead ditutup di satu tempat, bukan per handler.
 router.use((req, res, next) => {
   if (!bacaSaja(req.session && req.session.user)) return next();
   if (['GET', 'HEAD'].includes(req.method) && !['/lead/tambah', '/lead/duplikat', '/penawaran/baru'].includes(req.path.toLowerCase().replace(/\/+$/, ''))) return next();
-  const message = 'Akun CEO hanya untuk memantau (baca saja).';
+  const message = 'Akun Anda hanya untuk memantau (baca saja).';
   if (String(req.headers.accept || '').includes('application/json')) return res.status(403).json({ success: false, message });
   return res.status(403).render('error', { title: 'Hanya memantau', message });
 });

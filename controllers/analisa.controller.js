@@ -98,19 +98,13 @@ exports.kinerja = async (req, res, next) => {
       saya: Number(r.id) === Number(user.id),
     }));
     const total = baris.reduce((a, r) => { for (const k of ['lead_baru', 'terbuka', 'tanpa_langkah', 'terlambat', 'terlambat2', 'aktivitas', 'terdaftar', 'acc', 'gagal']) a[k] = (a[k] || 0) + Number(r[k]); return a; }, {});
-    const funnelBuka = funnel.rows.filter((s) => s.sifat === 'buka' || s.sifat === 'menang');
-    // Funnel kumulatif: lead yang kini di tahap ≥ x (ditunda/gagal tak dihitung maju).
-    let kum = 0;
-    const tahapKum = [...funnelBuka].reverse().map((s) => { kum += Number(s.n); return { ...s, kum }; }).reverse();
-    const awal = tahapKum.length ? tahapKum[0].kum : 0;
-    tahapKum.forEach((s) => { s.persen = awal ? Math.round((s.kum / awal) * 100) : 0; });
     const maksAlasan = Math.max(1, ...alasan.map((a) => a.n));
     res.render('pages/analisa/kinerja', {
       title: 'Kinerja',
       sasaran,
       baris, total, dari, sampai, periode,
       pemimpin,
-      funnel: tahapKum, accFunnel: funnel.acc,
+      funnel: Sasaran.funnel(funnel.rows, funnel.puncak), accFunnel: funnel.acc,
       gagalTotal: funnel.rows.filter((s) => s.sifat === 'gagal').reduce((a, s) => a + Number(s.n), 0),
       tundaTotal: funnel.rows.filter((s) => s.sifat === 'tunda').reduce((a, s) => a + Number(s.n), 0),
       alasan: alasan.map((a) => ({ ...a, lebar: Math.round((a.n / maksAlasan) * 100) })),
@@ -175,7 +169,7 @@ exports.laporanHarian = async (req, res, next) => {
       pilihan = await Analisa.anggotaTim(user);
       const minta = Number(req.query.admin);
       if (minta && pilihan.some((p) => p.id === minta)) adminId = minta;
-      else if (Lingkup.bacaSaja(user) && pilihan.length) adminId = pilihan[0].id; // CEO tak punya laporan sendiri
+      else if (Lingkup.bacaSaja(user) && pilihan.length) adminId = pilihan[0].id; // pemantau tak punya laporan sendiri
     }
     const admin = adminId === user.id ? user : await Lead.userById(adminId);
     const h = await Laporan.harian(adminId, tgl);
